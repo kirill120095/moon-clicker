@@ -23,6 +23,7 @@ begin
  if target is null then return null; end if;
  if exists(select 1 from public.admin_recovery_requests where target_id=target and result='processing' and claimed_at>now()-interval '5 minutes') then return null; end if;
  update public.admin_recovery_requests set result='revoked' where target_id=target and result='issued';
+ if exists(select 1 from public.admin_recovery_requests where target_id=target and result='processing' and claimed_at>now()-interval '5 minutes') then return null; end if;
  insert into public.admin_recovery_requests(actor_id,target_id,login_label,token_hash) values(p_actor,target,p_login,p_hash) returning id into request;
  return request;
 end; $$;
