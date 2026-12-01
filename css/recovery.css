@@ -11,3 +11,5 @@
 .recovery-card{box-sizing:border-box;width:min(92vw,460px);padding:30px;border:1px solid #8e78ca;border-radius:20px;background:#191c34;box-shadow:0 0 50px #8f65d12c}
 .recovery-card h1{font-size:24px}.recovery-card p{color:#cfc4e7;line-height:1.55}.recovery-card a{color:#c9b3ff}.recovery-emblem{font-size:38px;text-align:center}
 .recovery-card [hidden],#recoveryRequestForm[hidden]{display:none!important}
+
+#recoveryRequestForm:not([hidden]){display:grid;gap:10px;text-align:left}#recoveryRefresh{margin-top:10px}
