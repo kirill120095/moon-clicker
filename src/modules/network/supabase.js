@@ -200,6 +200,18 @@ export const db = {
   // ============================================================
   // AUTH: ПОЛУЧЕНИЕ СЕССИИ
   // ============================================================
+  async recovery(action, fields = {}) {
+    const client = await initSupabase();
+    const result = await client.functions.invoke('account-recovery', { body: { ...fields, action } });
+    if (result.error) {
+      let message = 'Сервис восстановления временно недоступен.';
+      try { message = (await result.error.context.json()).error || message; } catch {}
+      throw new Error(message);
+    }
+    if (result.data?.error) throw new Error(result.data.error);
+    return result.data;
+  },
+
   async getSession() {
     try {
       const client = await initSupabase();
