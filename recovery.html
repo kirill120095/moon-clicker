@@ -1,0 +1,7 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow"><title>Восстановление аккаунта · Лунный кликер</title><link rel="stylesheet" href="css/recovery.css?v=1"></head>
+<body class="recovery-page"><main class="recovery-card"><div class="recovery-emblem" aria-hidden="true">🌙</div><h1 id="recoveryTitle">Защита аккаунта</h1><p id="recoveryIntro">Проверяем ссылку.</p>
+<form id="confirmForm" hidden><button type="submit">Подтвердить почту</button></form>
+<form id="passwordForm" hidden><label for="newPassword">Новый пароль</label><input id="newPassword" type="password" minlength="8" maxlength="128" required autocomplete="new-password"><label for="repeatPassword">Повторите пароль</label><input id="repeatPassword" type="password" minlength="8" maxlength="128" required autocomplete="new-password"><button type="submit">Установить новый пароль</button></form>
+<p id="recoveryPageStatus" role="status" aria-live="polite"></p><a href="./">Вернуться к игре</a></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.43.1/dist/umd/supabase.min.js"></script><script type="module" src="src/modules/auth/recovery-page.js?v=1"></script></body></html>
