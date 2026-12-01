@@ -2,13 +2,30 @@
 const url='https://zllnsmztaakdwjpnijsk.supabase.co';
 const key='sb_publishable_AHp63XmOZhgE2xYmhxFvsw_cB1urGrt';
 const params=new URLSearchParams(location.hash.slice(1));
-let confirmToken=params.get('confirm'),resetToken=params.get('reset');
+let confirmToken=params.get('confirm'),resetToken=params.get('reset'),manualToken=params.get('manual');
 history.replaceState(null,'',location.pathname);
 const byId=id=>document.getElementById(id);
 const title=byId('recoveryTitle'),intro=byId('recoveryIntro'),status=byId('recoveryPageStatus');
 const confirmForm=byId('confirmForm'),passwordForm=byId('passwordForm');
 let isolated=null;
-if(confirmToken&&/^[0-9a-f]{64}$/.test(confirmToken)&&!resetToken){
+if(manualToken&&/^[0-9a-f]{64}$/.test(manualToken)&&!confirmToken&&!resetToken){
+ title.textContent='Восстановление аккаунта';
+ intro.textContent='Установите новый пароль по одноразовой ссылке администратора. Игровой прогресс сохранится.';
+ passwordForm.hidden=false;
+ passwordForm.addEventListener('submit',async e=>{
+  e.preventDefault();const button=passwordForm.querySelector('button');if(button.disabled)return;
+  const password=byId('newPassword').value;
+  if(password!==byId('repeatPassword').value){status.textContent='Пароли не совпадают.';return;}
+  if(password.length<8||new TextEncoder().encode(password).length>72){status.textContent='Пароль: минимум 8 символов, максимум 72 байта.';return;}
+  button.disabled=true;status.textContent='Устанавливаем новый пароль…';
+  try{
+   const r=await fetch(url+'/functions/v1/admin-account-recovery',{method:'POST',headers:{apikey:key,'Content-Type':'application/json'},body:JSON.stringify({action:'redeem',token:manualToken,password}),cache:'no-store'});
+   const data=await r.json();if(!r.ok||!data.ok){status.textContent=data.error||'Восстановление не удалось. Обратитесь к администратору.';return;}
+   manualToken=null;passwordForm.reset();passwordForm.hidden=true;status.textContent=data.message;
+  }catch{status.textContent='Не удалось подтвердить результат. Попробуйте войти с новым паролем или обратитесь к администратору.';}
+  finally{button.disabled=false;}
+ });
+}else if(confirmToken&&/^[0-9a-f]{64}$/.test(confirmToken)&&!resetToken&&!manualToken){
  title.textContent='Подтверждение почты';
  intro.textContent='Откройте ссылку в том же браузере, в котором вы вошли в аккаунт и запросили привязку.';
  confirmForm.hidden=false;
@@ -24,7 +41,7 @@ if(confirmToken&&/^[0-9a-f]{64}$/.test(confirmToken)&&!resetToken){
   }catch(error){status.textContent=error.message||'Не удалось подтвердить адрес.';}
   finally{button.disabled=false;}
  });
-}else if(resetToken&&/^[a-zA-Z0-9_-]{32,256}$/.test(resetToken)&&!confirmToken){
+}else if(resetToken&&/^[a-zA-Z0-9_-]{32,256}$/.test(resetToken)&&!confirmToken&&!manualToken){
  title.textContent='Новый пароль';
  intro.textContent='Придумайте новый пароль (не менее 8 символов). Ваш игровой прогресс сохранится.';
  passwordForm.hidden=false;
@@ -50,4 +67,4 @@ if(confirmToken&&/^[0-9a-f]{64}$/.test(confirmToken)&&!resetToken){
   }catch{status.textContent='Не удалось завершить восстановление. Повторите попытку.';}
   finally{button.disabled=false;}
  });
-}else{intro.textContent='Ссылка недействительна. Запросите новое письмо в игре.';}
+}else{intro.textContent='Ссылка недействительна. Обратитесь к администратору.';}
