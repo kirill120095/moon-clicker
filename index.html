@@ -23,7 +23,7 @@
   <link rel="stylesheet" href="css/responsive.css?v=9">
   <link rel="stylesheet" href="css/toast.css?v=9">
   <link rel="stylesheet" href="css/neon.css?v=inventory-expansion-1">
-  <link rel="stylesheet" href="css/recovery.css?v=1">
+  <link rel="stylesheet" href="css/recovery.css?v=manual-2">
 </head>
 <body>
   <!-- ЗВЁЗДНОЕ НЕБО -->
@@ -52,17 +52,7 @@
       
       <p class="neon-help">Регистрация без писем подтверждения. Старые аккаунты — вход по email.</p>
       <div id="authError" class="auth-error" role="alert"></div>
-      <button id="recoveryOpen" type="button">Забыли пароль?</button>
-      <form id="recoveryRequestForm" class="recovery-request" hidden>
-        <h3>Восстановление пароля</h3>
-        <p>Укажите логин и подтверждённую почту для восстановления. Для старого аккаунта можно указать email вместо логина.</p>
-        <label for="recoveryLogin">Игровой логин или email входа</label>
-        <input id="recoveryLogin" type="text" maxlength="254" autocomplete="username" required>
-        <label for="recoveryRequestEmail">Почта для восстановления</label>
-        <input id="recoveryRequestEmail" type="email" maxlength="254" autocomplete="email" required>
-        <button type="submit">Отправить письмо</button>
-        <p id="recoveryRequestStatus" role="status" aria-live="polite"></p>
-      </form>
+      
     </div>
   </div>
 
@@ -217,6 +207,27 @@
 <section id="gameAdminSettings" class="game-admin-settings hidden">
  <h3>Управление игрой</h3><p>Полный сброс игрового прогресса у всех игроков. Аккаунты и данные входа сохраняются.</p>
  <button id="resetAllProgressBtn" type="button" class="btn-action reset-all-button">⚠ Сбросить прогресс всех аккаунтов</button>
+ <section class="recovery-settings" aria-labelledby="adminRecoveryTitle">
+ <h4 id="adminRecoveryTitle">🔐 Управление аккаунтами</h4>
+ <p>Восстановление доступа без электронной почты. Перед выдачей ссылки убедитесь, что человек действительно владеет аккаунтом. Прогресс не сбрасывается.</p>
+ <form id="adminRecoveryForm" autocomplete="off">
+ <label for="adminRecoveryLogin">Точный игровой логин или email входа</label>
+ <input id="adminRecoveryLogin" type="text" maxlength="254" required autocomplete="off" placeholder="Игровой логин">
+ <label for="adminRecoveryPassword">Ваш пароль администратора</label>
+ <input id="adminRecoveryPassword" type="password" maxlength="128" required autocomplete="current-password">
+ <label class="admin-recovery-check"><input id="adminRecoveryVerified" type="checkbox" required> Я проверил владельца аккаунта и получил запрос на восстановление.</label>
+ <button type="submit">Выдать одноразовую ссылку</button>
+ </form>
+ <p id="adminRecoveryStatus" role="status" aria-live="polite"></p>
+ <div id="adminRecoveryOutput" hidden>
+ <label for="adminRecoveryLink">Ссылка для владельца (действует 30 минут)</label>
+ <input id="adminRecoveryLink" type="text" readonly autocomplete="off" spellcheck="false">
+ <button id="adminRecoveryCopy" type="button">Скопировать ссылку</button>
+ </div>
+ <h4>Журнал восстановления</h4>
+ <button id="adminRecoveryRefresh" type="button">Обновить журнал</button>
+ <ul id="adminRecoveryHistory" class="admin-recovery-history"></ul>
+ </section>
  </section>
  <p class="settings-note">Настройки сохраняются на этом устройстве. Музыка останавливается в скрытой вкладке.</p></section>
           <section class="profile-account-actions" aria-label="Управление аккаунтом">
@@ -447,7 +458,7 @@
     "./src/core/constants.js": "./src/core/constants.js?v=inventory-expansion-1",
     "./src/core/state.js": "./src/core/state.js?v=online-presence-9",
     "./src/index.js": "./src/index.js?v=roulette-cache-repair-5",
-    "./src/modules/auth/auth.js": "./src/modules/auth/auth.js?v=recovery-email-1",
+    "./src/modules/auth/auth.js": "./src/modules/auth/auth.js?v=manual-recovery-2",
     "./src/modules/auth/validation.js": "./src/modules/auth/validation.js?v=season2-neon-1",
     "./src/modules/game/combat.js": "./src/modules/game/combat.js?v=season2-neon-1",
     "./src/modules/game/game.js": "./src/modules/game/game.js?v=clone-inherit-1",
@@ -461,7 +472,7 @@
     "./src/modules/ui/monitor.js": "./src/modules/ui/monitor.js?v=hourly-log-1",
     "./src/modules/ui/moon-wheel-v2.js": "./src/modules/ui/moon-wheel-v2.js?v=wheel-labels-1",
     "./src/modules/ui/wheel.js": "./src/modules/ui/wheel.js?v=syntax-repair-20261108-4",
-    "./src/modules/ui/admin.js": "./src/modules/ui/admin.js?v=online-presence-9",
+    "./src/modules/ui/admin.js": "./src/modules/ui/admin.js?v=manual-recovery-2",
     "./src/modules/ui/animations.js": "./src/modules/ui/animations.js?v=damage-fade-1",
     "./src/modules/ui/events.js": "./src/modules/ui/events.js?v=inventory-performance-1",
     "./src/modules/ui/renderer.js": "./src/modules/ui/renderer.js?v=item-affixes-1",
