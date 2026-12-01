@@ -1,0 +1,13 @@
+.recovery-settings,.recovery-request{margin:14px 0;padding:16px;border:1px solid #7665ad;border-radius:14px;background:linear-gradient(145deg,#222345,#151c33);color:#e8e2ff}
+.recovery-settings h4,.recovery-request h3{margin:0 0 10px;color:#ded0ff}
+.recovery-settings p,.recovery-request p{font-size:13px;line-height:1.55;color:#c7bddf}
+.recovery-settings form,.recovery-request form,.recovery-card form{display:grid;gap:10px}
+.recovery-settings input,.recovery-request input,.recovery-card input{box-sizing:border-box;width:100%;padding:12px;border:1px solid #7465a7;border-radius:9px;color:#f6eeff;background:#14182b;font:inherit}
+.recovery-settings label,.recovery-request label,.recovery-card label{font-size:13px;color:#c7bddf}
+.recovery-settings button,.recovery-request button,.recovery-card button{min-height:42px;padding:10px 14px;border:1px solid #b695ef;border-radius:10px;background:linear-gradient(120deg,#6550b8,#8b5dc6);color:#fff;font-weight:700;cursor:pointer}
+.recovery-settings button:disabled,.recovery-request button:disabled,.recovery-card button:disabled{opacity:.5;cursor:not-allowed}
+#recoveryOpen{background:none;border:0;color:#d4beff;text-decoration:underline;cursor:pointer;padding:9px;font:inherit}
+.recovery-page{margin:0;min-height:100vh;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 20%,#2c2152,#0c1020 70%);font-family:system-ui,sans-serif;color:#f4efff}
+.recovery-card{box-sizing:border-box;width:min(92vw,460px);padding:30px;border:1px solid #8e78ca;border-radius:20px;background:#191c34;box-shadow:0 0 50px #8f65d12c}
+.recovery-card h1{font-size:24px}.recovery-card p{color:#cfc4e7;line-height:1.55}.recovery-card a{color:#c9b3ff}.recovery-emblem{font-size:38px;text-align:center}
+.recovery-card [hidden],#recoveryRequestForm[hidden]{display:none!important}
