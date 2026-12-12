@@ -1,5 +1,6 @@
 import { getVisibleShards, getVisibleCasinoTotals } from './currency-display.js';
 import { renderStarfield } from './starfield.js';
+import { PORTRAITS, paintMoon, portraitStyle } from './moon-portraits.js';
 import { formatNumber, formatMoney, formatPrice, formatExact, formatBaseDamage } from '../../utils/numbers.js';
 export { formatNumber };
 // ============================================================
@@ -99,20 +100,26 @@ function _updateCounter() {
   const counter = document.getElementById('counter');
   if (!counter) return;
   const shards = getVisibleShards(state.playerData?.shards);
-  counter.textContent = `💎 ${formatMoney(shards)}`;
+  const label = `💎 ${formatMoney(shards)}`;
+  if (counter.textContent !== label) counter.textContent = label;
   counter.title = formatExact(shards)+' 💎';
 }
 
 function _updateLevelTitle() {
   const title = document.getElementById('levelTitle');
   if (!title) return;
-  title.textContent = `Уровень ${state.currentLevel}`;
+  const label = `Уровень ${state.currentLevel}`;
+  if (title.textContent !== label) title.textContent = label;
 }
 
 // ============================================================
 // НОВОЕ: ОБНОВЛЕНИЕ КНОПОК УПРАВЛЕНИЯ УРОВНЕМ
 // ============================================================
 function _updateLevelControls() {
+  const controls = document.getElementById('levelTitle');
+  const key = [state.currentLevel, state.runMaxLevel, state.levelLocked].join('/');
+  if (controls?.dataset.controls === key) return;
+  if (controls) controls.dataset.controls = key;
   const rollbackBtn = document.getElementById('rollbackLevelBtn');
   const lockBtn = document.getElementById('lockLevelBtn');
   const fiveBtn=document.getElementById('rollbackFiveBtn');
@@ -203,43 +210,18 @@ export function updateTimerBar() {
   const isBoss = state.currentLevel % CONSTANTS.BOSS_INTERVAL === 0;
   const isActive = isBoss && state.moonHP > 0 && state.bossTimerRunning;
 
-  if (isActive) {
-    container.classList.add('active');
-    const pct = Math.max(0, (state.bossTimer / CONSTANTS.BOSS_TIMER) * 100);
-    bar.style.transform = 'scaleX('+Math.min(1,pct/100)+')';
-    percent.textContent = `${Math.ceil(state.bossTimer)}с`;
-  } else {
-    container.classList.remove('active');
-    bar.style.transform = 'scaleX(1)';
-    percent.textContent = `${CONSTANTS.BOSS_TIMER}с`;
-  }
+  container.classList.toggle('active', !!isActive);
+  const ratio = isActive ? Math.max(0, Math.min(1, state.bossTimer / CONSTANTS.BOSS_TIMER)) : 1;
+  const transform = 'scaleX(' + ratio + ')';
+  const label = (isActive ? Math.ceil(state.bossTimer) : CONSTANTS.BOSS_TIMER) + 'с';
+  if (bar.style.transform !== transform) bar.style.transform = transform;
+  if (percent.textContent !== label) percent.textContent = label;
 }
 
-let lastMoonStyle='';
 function _updateMoonStyle() {
-  if(lastMoonStyle===state.activeMoon)return;lastMoonStyle=state.activeMoon;
-  const moonInner = document.getElementById('moonInner');
-  const container = document.getElementById('app');
-  if (!moonInner || !container) return;
-
-  const moon = MOON_TYPES[state.activeMoon];
-  if (!moon) return;
-
-  moonInner.style.backgroundImage = moon.gradient;
-  moonInner.style.boxShadow = moon.shadow;
-
-  container.classList.remove(
-    'moon-theme-normal', 'moon-theme-blood', 'moon-theme-ice',
-    'moon-theme-shadow', 'moon-theme-gold', 'moon-theme-fire',
-    'moon-theme-electric', 'moon-theme-cosmic'
-  );
-  container.classList.add(`moon-theme-${state.activeMoon}`);
-
-  if (state.activeMoon === 'blood') {
-    container.classList.add('blood-mode');
-  } else {
-    container.classList.remove('blood-mode');
-  }
+  const inner = document.getElementById('moonInner');
+  const app = document.getElementById('app');
+  if (inner && app) paintMoon(inner, app, state.activeMoon || 'normal');
 }
 
 function _updateMoonAuras() {
@@ -293,6 +275,9 @@ export function updateShopUI() {
 
 let prestigeShopKey='',prestigeProfileKey='';
 export function updatePrestigeUI(){
+ if (!document.getElementById('prestigeTabContent')?.classList.contains('active') &&
+     (document.getElementById('profilePanel')?.classList.contains('hidden') ||
+      !document.getElementById('profileTabContent')?.classList.contains('active'))) return;
  const p=getPrestigeSummary(state),container=document.getElementById('prestigeShop'),profile=document.getElementById('profilePrestige');
  const profileKey=JSON.stringify(p);
  if(profile&&(profileKey!==prestigeProfileKey||!profile.childElementCount)&&!document.getElementById('profilePanel')?.classList.contains('hidden'))profile.innerHTML='<div class="profile-block"><div class="profile-block-header"><span class="block-icon">🌟</span><span class="block-title">Вечный престиж</span></div><div class="stats-grid">'+[
@@ -411,162 +396,184 @@ function _updateSlotShop() {
 // ============================================================
 // НОВЫЙ РЕНДЕР МАГАЗИНА ЛУН (с милестоунами)
 // ============================================================
-let moonShopKey='';
-function _updateMoonShop() {
-  const container = document.getElementById('moonShopItems');
-  if (!container) return;
-  const money=getVisibleShards(state.playerData?.shards);
-  const cloneUpgrades=state.prestige?.upgrades?.cloneCopies||0;
-  const affordability=Object.entries(MOON_TYPES).map(([id,m])=>[getMoonPurchaseAccess(state,id).unlocked,money>=m.cost,money>=getMoonUpgradeCostForLevel(id,state.moonLevels[id]||1,cloneUpgrades)]);
-  const key=JSON.stringify([state.activeMoons,state.ownedMoons,state.moonLevels,state.maxSlots,state.cloneTargets,state.prestige?.upgrades,affordability,state.testMode]);
-  if(key===moonShopKey&&container.childElementCount)return;moonShopKey=key;
+const moonPercent = new Intl.NumberFormat('ru-RU', { style: 'percent', maximumFractionDigits: 2 });
+const moonPct = value => moonPercent.format(value).replace(/\s/g, '');
 
-  let html = '';
-  
-  for (const id of MOON_ORDER) {
-    const moon=MOON_TYPES[id];
-    const owned = state.ownedMoons.includes(id);
-    const isActive = state.activeMoons.includes(id);
-    const access=getMoonPurchaseAccess(state,id);
-    const isLockedByLevel=!access.levelUnlocked,isLockedByMoon=!!access.requiredMoon;
-    const moonLevel = owned ? (state.moonLevels[id] || 1) : 0;
-    const maxMoonLevel = getMoonLevelLimit(id,cloneUpgrades);
-    
-    const canBuy = !owned && !isLockedByLevel && !isLockedByMoon &&
-      (state.testMode || (getVisibleShards(state.playerData?.shards)) >= moon.cost) &&
-      moon.cost > 0;
-    
-    // Актуальные параметры с учётом прокачки
-    const currentParams = owned ? getMoonMechanicParams(id, moonLevel) : null;
-    const nextParams = owned && moonLevel < maxMoonLevel
-      ? getMoonMechanicParams(id, moonLevel + 1) 
-      : null;
-    
-    // Применяем уровень к базовым статам (+8% за уровень, но у нас +1% для обычной и т.д. - используем просто levelMultiplier)
-    const levelMultiplier = owned ? (1 + (moonLevel - 1) * 0.05) : 1;
-    
-    // Рендер базовых параметров
-    const baseStatsHtml = `
-      <div class="moon-shop-base-stats">
-        ${moon.baseStats.damageBonus > 0 ? `<div class="moon-shop-stat">⚔️ +${Math.round(moon.baseStats.damageBonus * levelMultiplier * 100)}%</div>` : ''}
-        ${moon.baseStats.shardBonus > 0 ? `<div class="moon-shop-stat">💎 +${Math.round(moon.baseStats.shardBonus * levelMultiplier * 100)}%</div>` : ''}
-        ${moon.baseStats.critChanceBonus > 0 ? `<div class="moon-shop-stat">🎯 +${(moon.baseStats.critChanceBonus * levelMultiplier * 100).toLocaleString('ru-RU',{maximumFractionDigits:2})}%</div>` : ''}
-        ${moon.baseStats.critDamageBonus > 0 ? `<div class="moon-shop-stat">💥 +${Math.round(moon.baseStats.critDamageBonus * levelMultiplier * 100)}%</div>` : ''}
-        ${moon.baseStats.damageBonus === 0 && moon.baseStats.shardBonus === 0 && moon.baseStats.critChanceBonus === 0 && moon.baseStats.critDamageBonus === 0 
-          ? `<div class="moon-shop-stat" style="opacity: 0.5;">Растёт с уровнем</div>` 
-          : ''}
-      </div>
-    `;
-    
-    // Рендер механики
-    let mechanicDescHtml = moon.specialDescription;
-    if (currentParams && owned) {
-      mechanicDescHtml = _getMechanicDescription(id, currentParams);
-    }
-    
-    const mechanicHtml = `
-      <div class="moon-shop-mechanic">
-        <div class="moon-shop-mechanic-name">✨ ${escapeHTML(moon.specialName)}</div>
-        <div class="moon-shop-mechanic-desc">${escapeHTML(mechanicDescHtml)}</div>
-      </div>
-    `;
-    
-    // Рендер милестоунов
-    let milestonesHtml = '';
-    if (owned || !isLockedByLevel) {
-      milestonesHtml = '<div class="moon-shop-milestones">';
-      
-      for (let lvl = 1; lvl <= CONSTANTS.LIMITS.MAX_MOON_LEVEL; lvl++) {
-        const milestone = moon.milestones[lvl];
-        if (!milestone) continue;
-        
-        let stateClass = 'locked';
-        if (owned && moonLevel >= lvl) {
-          stateClass = 'unlocked';
-        } else if (owned && moonLevel === lvl - 1) {
-          stateClass = 'current';
-        }
-        
-        milestonesHtml += `
-          <div class="moon-shop-milestone ${stateClass}">
-            <div class="milestone-icon">${milestone.icon}</div>
-            <div class="milestone-info">
-              <div class="milestone-level">Уровень ${lvl}</div>
-              <div class="milestone-name">${escapeHTML(milestone.name)}</div>
-              <div class="milestone-desc">${escapeHTML(milestone.description)}</div>
-            </div>
-          </div>
-        `;
-      }
-      
-      milestonesHtml += '</div>';
-    }
-    
-    // Цена прокачки
-    const rarity = RARITY_CONFIG[moon.rarity] || RARITY_CONFIG.common;
-    const upgradeCost = owned ? getMoonUpgradeCostForLevel(id, moonLevel, cloneUpgrades) : 0;
-    const displayUpgradeCost = state.testMode ? 0 : upgradeCost;
-    const canUpgrade = owned && moonLevel < maxMoonLevel &&
-      (state.testMode || (getVisibleShards(state.playerData?.shards)) >= upgradeCost);
-    
-    const displayCost = state.testMode ? 0 : moon.cost;
-    
-    // Кнопки действий
-    let actionsHtml = '';
-    if (owned) {
-      if (isActive) {
-        actionsHtml += `<button class="btn-moon-active" onclick="window.toggleMoonActive('${id}')">✓ Активна</button>`;
-      } else {
-        actionsHtml += `<button class="btn-moon-activate" onclick="window.toggleMoonActive('${id}')">Активировать</button>`;
-      }
-      
-      if (moonLevel < maxMoonLevel) {
-        actionsHtml += `<div class="purchase-split"><button title="${formatExact(displayUpgradeCost)} 💎" class="btn-moon-upgrade ${canUpgrade ? 'can-afford' : 'cannot-afford'}" ${canUpgrade ? '' : 'disabled'} onclick="window.gameEngine.upgradeMoon('${id}')">
-          ${canUpgrade ? `⬆️ ${formatPrice(displayUpgradeCost)} 💎` : `Нужно ${formatPrice(displayUpgradeCost)} 💎`}
-        </button><button class="btn-moon-upgrade btn-buy-max ${canUpgrade ? 'can-afford' : 'cannot-afford'}" ${canUpgrade ? '' : 'disabled'} onclick="window.gameEngine.upgradeMoon('${id}',true)" title="Купить максимум уровней">MAX</button></div>`;
-      } else {
-        actionsHtml += `<button class="btn-moon-upgrade cannot-afford" disabled>MAX УРОВЕНЬ</button>`;
-      }
-    } else {
-      if (moon.cost === 0) {
-        actionsHtml += '<button class="btn-moon-free" disabled>Доступна</button>';
-      } else if (isLockedByLevel||isLockedByMoon) {
-        actionsHtml += '<button class="btn-moon-locked" disabled>🔒</button>';
-      } else {
-        actionsHtml += `<button title="${formatExact(displayCost)} 💎" class="btn-moon-buy ${canBuy ? 'can-afford' : 'cannot-afford'}" ${canBuy ? '' : 'disabled'} onclick="window.gameEngine.buyMoon('${id}')">
-          ${canBuy ? `Купить ${formatPrice(displayCost)} 💎` : `Нужно ${formatPrice(displayCost)} 💎`}
-        </button>`;
-      }
-    }
-    
-    html += `
-      <div class="moon-shop-card rarity-${moon.rarity}">
-        <div class="moon-shop-header">
-          <div class="moon-shop-emoji">${moon.emoji}</div>
-          <div class="moon-shop-rarity" style="background: ${rarity.gradient}">
-            ${rarity.name}
-          </div>
-        </div>
-        <div class="moon-shop-name">${escapeHTML(moon.name)}</div>
-        <div class="moon-shop-desc">${escapeHTML(moon.shopDescription || moon.description || '')}</div>
-        
-        <div class="ufo-moon-trait">${escapeHTML(getUfoMoonDescription(id,moonLevel||1))}</div>
-        ${owned ? `<div class="moon-shop-status"><div class="moon-level">⭐ Уровень: ${moonLevel} / ${maxMoonLevel}</div></div>` : ''}
-        ${isLockedByLevel && !owned ? `<div class="moon-shop-status"><div class="moon-locked">🔒 Нужен ${moon.unlockLevel} уровень в текущем забеге</div></div>` : ''}
-        ${isLockedByMoon && !owned ? `<div class="moon-shop-status"><div class="moon-locked">🔗 Сначала купите: ${escapeHTML(MOON_TYPES[access.requiredMoon].name)}</div></div>` : ''}
-        
-        ${baseStatsHtml}
-        ${mechanicHtml}
-        ${milestonesHtml}
-        
-        <div class="moon-shop-actions">
-          ${actionsHtml}
-        </div>
-      </div>
-    `;
+export function selectMoonCard(id) {
+  const roster = document.getElementById('moonShopItems');
+  if (!roster || !MOON_ORDER.includes(id)) return;
+  roster.dataset.selected = id;
+  _updateMoonShop();
+  const actions = document.querySelector('#moonDetails .moon-shop-actions');
+  if (actions && actions.getBoundingClientRect().bottom > window.innerHeight - 16) {
+    actions.scrollIntoView({ block: 'nearest' });
   }
-  
-  container.innerHTML = html;
+}
+
+function updateMoonRoster(roster, selected) {
+  // Preserve focus and portrait nodes when the balance changes or a level is gained.
+  const record = Math.max(state.runMaxLevel || 1, state.currentLevel || 1);
+  const key = JSON.stringify([selected, state.ownedMoons, state.activeMoons, state.moonLevels,
+    MOON_ORDER.findIndex(id => record < MOON_TYPES[id].unlockLevel)]);
+  if (roster.dataset.key === key && roster.childElementCount) return;
+  const count = document.getElementById('moonOwnedCount');
+  count.textContent = state.ownedMoons.length + ' / ' + MOON_ORDER.length;
+  let index = 0;
+  for (const id of MOON_ORDER) {
+    const moon = MOON_TYPES[id];
+    let button = roster.children[index++];
+    if (!button) {
+      button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'moon-tile';
+      button.dataset.selectMoon = id;
+      button.style.cssText = portraitStyle(id);
+      button.setAttribute('aria-controls', 'moonDetails');
+      button.innerHTML = `<span class="moon-thumb"></span><span class="moon-tile-state"></span><span class="moon-tile-label">${escapeHTML(moon.name)}</span>`;
+      roster.appendChild(button);
+    }
+    const owned = state.ownedMoons.includes(id), active = state.activeMoons.includes(id);
+    const locked = !owned && !getMoonPurchaseAccess(state,id).unlocked;
+    const label = owned ? (active ? '✓ ' : '') + (state.moonLevels[id] || 1) : locked ? 'lock' : '+';
+    const badge = button.children[1];
+    if (badge.dataset.state !== label) {
+      badge.dataset.state = label;
+      if (locked) badge.innerHTML = lockClosedSVG;
+      else badge.textContent = label;
+    }
+    button.classList.toggle('is-locked', locked);
+    button.classList.toggle('is-active', active);
+    button.setAttribute('aria-pressed', String(id === selected));
+    button.setAttribute('aria-label', moon.name + ' · ' + (owned
+      ? 'уровень ' + (state.moonLevels[id] || 1) + (active ? ', активна' : '')
+      : locked ? 'пока закрыта' : 'открыта для покупки'));
+  }
+  roster.dataset.key = key;
+}
+
+function moonAffordability(m, money, level, cloneUpgrades) {
+  return [money>=m.cost,money>=getMoonUpgradeCostForLevel(m.id, level || 1, cloneUpgrades)];
+}
+
+function _updateMoonShop() {
+  const roster = document.getElementById('moonShopItems');
+  const container = document.getElementById('moonDetails');
+  if (!roster || !container) return;
+  const owner = state.user?.id || '';
+  if (roster.dataset.owner !== owner) {
+    roster.dataset.owner = owner;
+    delete roster.dataset.selected;
+  }
+  const id = roster.dataset.selected || state.activeMoon || 'normal';
+  if (!MOON_ORDER.includes(id)) return;
+  updateMoonRoster(roster, id);
+  const moon = MOON_TYPES[id];
+  const owned = state.ownedMoons.includes(id);
+  const isActive = state.activeMoons.includes(id);
+  const access = getMoonPurchaseAccess(state,id);
+  const moonLevel = owned ? state.moonLevels[id] || 1 : 0;
+  const cloneUpgrades = state.prestige?.upgrades?.cloneCopies || 0;
+  const maxMoonLevel = getMoonLevelLimit(id, cloneUpgrades);
+  const money = getVisibleShards(state.playerData?.shards);
+  const affordability = moonAffordability(moon, money, moonLevel, cloneUpgrades);
+  const canBuy = !owned && access.unlocked && moon.cost > 0 && (state.testMode || affordability[0]);
+  const canUpgrade = owned && moonLevel < maxMoonLevel && (state.testMode || affordability[1]);
+  const key = JSON.stringify([id, owned, isActive, moonLevel, maxMoonLevel, access.levelUnlocked, access.requiredMoon, state.testMode]);
+  const pricing = JSON.stringify([affordability,state.testMode]);
+  if (container.dataset.key === key && container.childElementCount) {
+    if (container.dataset.pricing !== pricing) {
+      for (const button of container.querySelectorAll('[data-moon-price]')) {
+        const enabled = owned ? canUpgrade : canBuy;
+        button.disabled = !enabled;
+        button.classList.toggle('can-afford', enabled);
+        button.classList.toggle('cannot-afford', !enabled);
+      }
+      container.dataset.pricing = pricing;
+    }
+    return;
+  }
+  const wasOpen = container.dataset.id === id && container.querySelector('details')?.open;
+  const currentParams = getMoonMechanicParams(id, moonLevel || 1);
+  const levelMultiplier = 1 + Math.max(0, moonLevel - 1) * 0.05;
+  const baseStatsHtml = [
+    ['Урон', moon.baseStats.damageBonus], ['Добыча', moon.baseStats.shardBonus],
+    ['Шанс крита', moon.baseStats.critChanceBonus], ['Урон крита', moon.baseStats.critDamageBonus]
+  ].filter(([, value]) => value > 0).map(([label, value]) =>
+    `<span>${label} <strong>+${moonPct(value * levelMultiplier)}</strong></span>`
+  ).join('');
+  const mechanic = _getMechanicDescription(id, currentParams) || moon.specialDescription;
+  const milestones = { ...moon.milestones };
+  if (id === 'clone') {
+    for (let step = 1; step <= Math.min(cloneUpgrades, PRESTIGE_UPGRADES.cloneCopies.maxLevel); step++) {
+      const level = getMoonLevelLimit('clone', step);
+      milestones[level] = { icon: '◈', name: 'Дополнительное отражение', description: 'Доступно отражений: ' + (getMoonMechanicParams('clone', level).copies + step) };
+    }
+  }
+  let milestonesHtml = '';
+  for (const [level, milestone] of Object.entries(milestones)) {
+    const lvl = Number(level);
+    const status = moonLevel >= lvl ? 'unlocked' : moonLevel === lvl - 1 ? 'current' : 'locked';
+    const description = id === 'clone' && lvl === 10
+      ? 'Два отражения. Можно выбрать одну и ту же луну для обеих связей.'
+      : milestone.description;
+    milestonesHtml += `
+      <div class="moon-shop-milestone ${status}">
+        <div class="milestone-icon">${milestone.icon === '🪞' ? '◈' : milestone.icon}</div>
+        <div class="milestone-info">
+          <div class="milestone-level">Уровень ${lvl}</div>
+          <div class="milestone-name">${escapeHTML(milestone.name)}</div>
+          <div class="milestone-desc">${escapeHTML(description)}</div>
+        </div>
+      </div>`;
+  }
+  const rarity = RARITY_CONFIG[moon.rarity] || RARITY_CONFIG.common;
+  const displayUpgradeCost = state.testMode || !owned ? 0 : getMoonUpgradeCostForLevel(id, moonLevel, cloneUpgrades);
+  const displayCost = state.testMode ? 0 : moon.cost;
+  let actionsHtml = '';
+  if (owned) {
+    actionsHtml += isActive
+      ? `<button class="btn-moon-active" onclick="window.toggleMoonActive('${id}')" title="Убрать из активных">✓ Активна</button>`
+      : `<button class="btn-moon-activate" onclick="window.toggleMoonActive('${id}')">Активировать</button>`;
+    if (moonLevel < maxMoonLevel) {
+      actionsHtml += `<div class="purchase-split">
+        <button data-moon-price title="Улучшить за ${formatExact(displayUpgradeCost)} 💎" class="btn-moon-upgrade ${canUpgrade ? 'can-afford' : 'cannot-afford'}" ${canUpgrade ? '' : 'disabled'} onclick="window.gameEngine.upgradeMoon('${id}')">↑ ${formatPrice(displayUpgradeCost)} 💎</button>
+        <button data-moon-price class="btn-moon-upgrade btn-buy-max ${canUpgrade ? 'can-afford' : 'cannot-afford'}" ${canUpgrade ? '' : 'disabled'} onclick="window.gameEngine.upgradeMoon('${id}',true)" title="Купить максимум уровней">MAX</button></div>`;
+    } else {
+      actionsHtml += '<span class="moon-maxed">Макс. уровень</span>';
+    }
+  } else if (access.unlocked && moon.cost > 0) {
+    actionsHtml = `<button data-moon-price title="${formatExact(displayCost)} 💎" class="btn-moon-buy ${canBuy ? 'can-afford' : 'cannot-afford'}" ${canBuy ? '' : 'disabled'} onclick="window.gameEngine.buyMoon('${id}')">Купить за ${formatPrice(displayCost)} 💎</button>`;
+  } else if (!owned) {
+    if (!access.levelUnlocked) actionsHtml += `<p>Достигните уровня ${moon.unlockLevel} в этом забеге</p>`;
+    if (access.requiredMoon) actionsHtml += `<p>Сначала купите луну «${escapeHTML(MOON_TYPES[access.requiredMoon].name)}»</p>`;
+  }
+  const focus = container.contains(document.activeElement)
+    ? [...container.querySelectorAll('button,summary')].indexOf(document.activeElement) : -1;
+  container.innerHTML = `
+    <article class="moon-shop-card rarity-${moon.rarity}" style="${portraitStyle(id)}">
+      <div class="moon-shop-header">
+        <button type="button" class="moon-zoom" data-portrait="${id}" aria-label="Открыть портрет · ${PORTRAITS[id].name}"><span class="moon-thumb"></span></button>
+        <div class="moon-heading">
+          <span class="moon-persona">${PORTRAITS[id].name}</span>
+          <h4 class="moon-shop-name">${escapeHTML(moon.name)}</h4>
+          <div class="moon-meta">${rarity.name}${owned ? ' · Ур. ' + moonLevel + ' / ' + maxMoonLevel : ' · ' + formatPrice(displayCost) + ' 💎'}</div>
+        </div>
+      </div>
+      <div class="moon-shop-actions">${actionsHtml}</div>
+      ${baseStatsHtml ? `<div class="moon-base">${baseStatsHtml}</div>` : ''}
+      <div class="moon-shop-mechanic">
+        <div class="moon-shop-mechanic-name">${escapeHTML(moon.specialName)}</div>
+        <div class="moon-shop-mechanic-desc">${escapeHTML(mechanic)}</div>
+      </div>
+      <div class="ufo-moon-trait">${escapeHTML(getUfoMoonDescription(id,moonLevel||1))}</div>
+      <details ${wasOpen ? 'open' : ''}><summary>Улучшения по уровням</summary>
+        <div class="moon-shop-milestones">${milestonesHtml}</div>
+      </details>
+    </article>`;
+  container.dataset.key = key;
+  container.dataset.id = id;
+  container.dataset.pricing = pricing;
+  if (focus >= 0) container.querySelectorAll('button,summary')[focus]?.focus({ preventScroll: true });
 }
 
 // ============================================================
@@ -575,53 +582,53 @@ function _updateMoonShop() {
 function _getMechanicDescription(moonId, params) {
   switch (moonId) {
     case 'normal':
-      return `Каждые ${params.clicksPerStack} кликов +${Math.round(params.bonusPerStack * 100)}% урона (макс ${params.maxStacks} стеков = +${Math.round(params.bonusPerStack * params.maxStacks * 100)}%)`;
+      return `Каждые ${params.clicksPerStack} кликов +${moonPct(params.bonusPerStack)} урона (макс ${params.maxStacks} стеков = +${moonPct(params.bonusPerStack * params.maxStacks)})`;
     
     case 'blood':
-      let desc = `При HP босса < ${Math.round(params.hpThreshold * 100)}%: +${Math.round(params.damageBonus * 100)}% к урону`;
+      let desc = `При HP босса < ${moonPct(params.hpThreshold)}: +${moonPct(params.damageBonus)} к урону`;
       if (params.executeThreshold > 0) {
-        desc += `. При HP < ${Math.round(params.executeThreshold * 100)}% — мгновенная смерть`;
+        desc += `. При HP < ${moonPct(params.executeThreshold)} — мгновенная смерть`;
       }
       return desc;
     
     case 'ice':
-      let iceDesc = `+${Math.round(params.timerBonus * 100)}% к таймеру босса`;
+      let iceDesc = `+${moonPct(params.timerBonus)} к таймеру босса`;
       if (params.pierceInterval > 0) {
-        iceDesc += `. Каждый ${params.pierceInterval}-й клик: +${Math.round(params.pierceDamage * 100)}% урона`;
+        iceDesc += `. Каждый ${params.pierceInterval}-й клик: +${moonPct(params.pierceDamage)} урона`;
       }
       return iceDesc;
     
     case 'shadow':
-      let shadowDesc = `Каждые ${params.clicksPerStack} кликов +${Math.round(params.critDamagePerStack * 100)}% крит урона (макс ${params.maxStacks} стеков = +${Math.round(params.critDamagePerStack * params.maxStacks * 100)}%)`;
+      let shadowDesc = `Каждые ${params.clicksPerStack} кликов +${moonPct(params.critDamagePerStack)} критического урона (макс ${params.maxStacks} стеков = +${moonPct(params.critDamagePerStack * params.maxStacks)})`;
       if (params.firstStrikeCrit) shadowDesc += `. Первый ручной удар — гарантированный крит ×${params.firstStrikeMultiplier} от обычного крита`;
-      if (params.doubleCritChance > 0) shadowDesc += `. ${Math.round(params.doubleCritChance * 100)}% шанс двойного крита`;
-      if (params.fullStackCritChance > 0) shadowDesc += `. При полном стаке +${Math.round(params.fullStackCritChance * 100)}% шанса крита`;
+      if (params.doubleCritChance > 0) shadowDesc += `. ${moonPct(params.doubleCritChance)} шанс двойного крита`;
+      if (params.fullStackCritChance > 0) shadowDesc += `. При полном стаке +${moonPct(params.fullStackCritChance)} шанса крита`;
       return shadowDesc;
     
     case 'fire':
-      let fireDesc = `Каждые ${params.clicksPerStack} кликов +${Math.round(params.bonusPerStack * 100)}% урона`;
+      let fireDesc = `Каждые ${params.clicksPerStack} кликов +${moonPct(params.bonusPerStack)} урона`;
       if (params.maxStacks === Infinity) {
         fireDesc += ` (неограниченно, но ${(params.resetChance * 100).toLocaleString('ru-RU')}% шанс сброса до ${params.safeStacks} стеков, если их больше)`;
       } else {
-        fireDesc += ` (макс ${params.maxStacks} стеков = +${Math.round(params.bonusPerStack * params.maxStacks * 100)}%)`;
+        fireDesc += ` (макс ${params.maxStacks} стеков = +${moonPct(params.bonusPerStack * params.maxStacks)})`;
       }
       return fireDesc;
     
     case 'electric':
-      let elecDesc = `Шанс молнии: ${Math.round(params.chanceX2 * 100)}%→x2, ${Math.round(params.chanceX5 * 100)}%→x5, ${Math.round(params.chanceX10 * 100)}%→x10`;
-      if (params.pityMax > 0) elecDesc += `. Без срабатывания: +${Math.round(params.pityBonus * 100)}% к шансу (макс +${Math.round(params.pityMax * 100)}%)`;
-      if (params.superconductorBonus > 0) elecDesc += `. При x5+: +${Math.round(params.superconductorBonus * 100)}% урона на ${params.superconductorClicks} клика`;
+      let elecDesc = `Шанс молнии: ${moonPct(params.chanceX2)}→x2, ${moonPct(params.chanceX5)}→x5, ${moonPct(params.chanceX10)}→x10`;
+      if (params.pityMax > 0) elecDesc += `. Без срабатывания: +${moonPct(params.pityBonus)} к шансу (макс +${moonPct(params.pityMax)})`;
+      if (params.superconductorBonus > 0) elecDesc += `. При x5+: +${moonPct(params.superconductorBonus)} урона на ${params.superconductorClicks} клика`;
       return elecDesc;
     
     case 'gold':
-      let goldDesc = `x${params.normalMultiplier} осколков с обычных, x${params.bossMultiplier} с боссов`;
+      let goldDesc = `×${params.normalMultiplier.toLocaleString('ru-RU')} осколков с обычных, ×${params.bossMultiplier.toLocaleString('ru-RU')} с боссов`;
       if (params.goldenClickChance > 0) goldDesc += `. ${(params.goldenClickChance * 100).toLocaleString('ru-RU')}% шанс +${params.goldenClickReward} 💎`;
       if (params.shardToDamageRatio > 0) goldDesc += `. +${(params.shardToDamageRatio * 100).toLocaleString('ru-RU',{maximumFractionDigits:6})}% урона от осколков`;
       return goldDesc;
     
-    case 'clone': return 'Отражений: '+params.copies+' · оригинал и копия по '+Math.round(params.pairScale*100)+'% силы. Выбор оригиналов — над списком лун.';
+    case 'clone': return 'Отражений: ' + getCloneCopyLimit(state) + '. Оригинал и каждая копия работают на ' + moonPct(params.pairScale) + ' силы.';
     case 'cosmic':
-      let cosmicDesc = `+${params.baseDamagePerLevel} базового урона за уровень, +${params.baseDamagePerKill.toLocaleString('ru-RU')} базового урона за убитую луну, +${Math.round(params.damagePerLevel * 100)}% урона, +${Math.round(params.shardPerLevel * 100)}% осколков, +${Math.round(params.critDamagePerLevel * 100)}% крит урона за уровень игрока`;
+      let cosmicDesc = `+${params.baseDamagePerLevel} базового урона за уровень, +${params.baseDamagePerKill.toLocaleString('ru-RU')} базового урона за убитую луну, +${moonPct(params.damagePerLevel)} урона, +${moonPct(params.shardPerLevel)} осколков, +${moonPct(params.critDamagePerLevel)} критического урона за уровень игрока`;
       if (params.critChancePerLevel>0) cosmicDesc += `. +${(params.critChancePerLevel*100).toLocaleString('ru-RU')}% шанса крита за уровень игрока`;
       return cosmicDesc;
     
@@ -691,14 +698,18 @@ function _updateProfile() {
     return;
   }
 
+  const panel = document.getElementById('profilePanel');
+  const tab = document.getElementById('profileTabContent');
+  if (panel?.classList.contains('hidden') || !tab?.classList.contains('active')) return;
   const data = state.playerData || {};
-  const title = getTitle(data.level || 1);
+  const level = state.currentLevel || 1;
+  const title = getTitle(level);
   const activeMoons = state.activeMoons || [];
   const ownedMoons = state.ownedMoons || [];
   const maxSlots = state.maxSlots || 1;
   // Server updates (including wheel payouts) must not rebuild the entire profile.
   // Only changes to its structure (moon cards, synergies, identity) require a rebuild.
-  const structureKey=JSON.stringify([state.user.id,state.user.email,state.user.user_metadata?.username,state.user.app_metadata?.login_mode,data.level||1,title,activeMoons,ownedMoons,activeMoons.map(id=>[id,state.moonLevels?.[id]]),ownedMoons.map(id=>[id,state.moonLevels?.[id]]),maxSlots,getSlotLimit(state),(window._activeSynergies||[]).map(b=>[b.key,b.tier,b.isClone])]);
+  const structureKey=JSON.stringify([state.user.id,state.user.email,state.user.user_metadata?.username,state.user.app_metadata?.login_mode,state.activeMoon,activeMoons,ownedMoons,activeMoons.map(id=>[id,state.moonLevels?.[id]]),ownedMoons.map(id=>[id,state.moonLevels?.[id]]),maxSlots,getSlotLimit(state),(window._activeSynergies||[]).map(b=>[b.key,b.tier,b.isClone])]);
   if(profileContent.dataset.structureKey===structureKey&&profileContent.querySelector('[data-live-stat="critDamage"]')){
     updateLiveCombatProfile();
     return;
@@ -715,7 +726,7 @@ function _updateProfile() {
     const level = state.moonLevels[moonId] || 1;
     activeMoonsHtml += `
       <div class="profile-moon-card active rarity-${moon.rarity}">
-        <div class="profile-moon-emoji" style="background-image: ${moon.gradient}; box-shadow: ${moon.shadow}"></div>
+        <div class="profile-moon-emoji moon-thumb" style="${portraitStyle(moonId)}" aria-hidden="true"></div>
         <div class="profile-moon-info">
           <div class="profile-moon-name">${escapeHTML(moon.name)}</div>
           <div class="profile-moon-level">Ур. ${level}</div>
@@ -749,17 +760,17 @@ function _updateProfile() {
     const rarity = RARITY_CONFIG[moon.rarity] || RARITY_CONFIG.common;
     
     ownedMoonsHtml += `
-      <div class="owned-moon-card rarity-${moon.rarity} ${isActive ? 'is-active' : ''}" onclick="window.toggleMoonActive('${moonId}')">
-        <div class="owned-moon-visual">
-          <div class="owned-moon-emoji" style="background-image: ${moon.gradient}; box-shadow: ${moon.shadow}"></div>
-          <div class="owned-moon-level-badge">Ур. ${level}</div>
-        </div>
-        <div class="owned-moon-name">${escapeHTML(moon.name)}</div>
-        <div class="owned-moon-rarity" style="background: ${rarity.gradient}">${rarity.name}</div>
-        <button class="btn-owned-moon-toggle ${isActive ? 'active' : ''}">
+      <button type="button" class="owned-moon-card rarity-${moon.rarity} ${isActive ? 'is-active' : ''}" aria-pressed="${isActive}" onclick="window.toggleMoonActive('${moonId}')">
+        <span class="owned-moon-visual">
+          <span class="owned-moon-emoji moon-thumb" style="${portraitStyle(moonId)}" aria-hidden="true"></span>
+          <span class="owned-moon-level-badge">Ур. ${level}</span>
+        </span>
+        <span class="owned-moon-name">${escapeHTML(moon.name)}</span>
+        <span class="owned-moon-rarity" style="background: ${rarity.gradient}">${rarity.name}</span>
+        <span class="btn-owned-moon-toggle ${isActive ? 'active' : ''}" aria-hidden="true">
           ${isActive ? '✓' : '+'}
-        </button>
-      </div>
+        </span>
+      </button>
     `;
   });
 
@@ -805,13 +816,13 @@ function _updateProfile() {
   profileContent.innerHTML = `
     <div class="profile-block profile-header-block">
       <div class="profile-avatar-wrap">
-        <div class="profile-avatar">👤</div>
-        <div class="profile-level-badge">Ур. ${data.level || 1}</div>
+        <div class="profile-avatar moon-thumb" style="${portraitStyle(state.activeMoon || 'normal')}" aria-hidden="true"></div>
+        <div class="profile-level-badge" data-live-stat="levelLabel">Ур. ${level}</div>
       </div>
       <div class="profile-info">
         <div class="profile-name">${escapeHTML(state.user.user_metadata?.username || 'Игрок')}</div>
         <div class="profile-email">${state.user.app_metadata?.login_mode === 'username' ? 'Вход по логину' : escapeHTML(state.user.email || '-')}</div>
-        <div class="profile-title">${title}</div>
+        <div class="profile-title" data-live-stat="levelTitle">${title}</div>
       </div>
     </div>
 
@@ -983,7 +994,7 @@ export function updateLiveCombatProfile(){
   s.ufoDamage=state.ufoDamage??s.ufoDamage;
   s.ufoInterval=state.ufoInterval??s.ufoInterval;
  }
- const values={bossKills:String(state.bossKills||0),slots:(state.maxSlots||1)+'/'+getSlotLimit(state),shards:formatMoney(getVisibleShards(state.playerData?.shards)),playTime:formatTime(state.totalSecondsPlayed||0),casinoLost:formatMoney(getVisibleCasinoTotals(state.wheelEconomy).totalLost),casinoWon:formatMoney(getVisibleCasinoTotals(state.wheelEconomy).totalWon),lifetimeClicks:formatNumber(state.clickCount||0),runClicks:formatNumber(state.runClickCount??state.clickCount??0),moonKills:formatNumber(state.moonKills||0),baseDamage:formatBaseDamage(s.baseDamage),finalDamage:formatNumber(s.finalDamage),critChance:pct(s.critChance),
+ const values={bossKills:String(state.bossKills||0),levelLabel:'Ур. '+(state.currentLevel||1),levelTitle:getTitle(state.currentLevel||1),slots:(state.maxSlots||1)+'/'+getSlotLimit(state),shards:formatMoney(getVisibleShards(state.playerData?.shards)),playTime:formatTime(state.totalSecondsPlayed||0),casinoLost:formatMoney(getVisibleCasinoTotals(state.wheelEconomy).totalLost),casinoWon:formatMoney(getVisibleCasinoTotals(state.wheelEconomy).totalWon),lifetimeClicks:formatNumber(state.clickCount||0),runClicks:formatNumber(state.runClickCount??state.clickCount??0),moonKills:formatNumber(state.moonKills||0),baseDamage:formatBaseDamage(s.baseDamage),finalDamage:formatNumber(s.finalDamage),critChance:pct(s.critChance),
  critDamage:formatNumber(s.critDamage)+' · '+(s.critMultiplier*s.critTier/2*(s.firstStrikeMultiplier||1)).toLocaleString('ru-RU',{maximumFractionDigits:2})+'×'+(s.extraCritChance?' · '+pct(s.extraCritChance)+' → '+formatNumber(s.nextCritDamage):''),
  damageBonus:'+'+pct(s.damageBonus),shardBonus:'+'+pct(s.shardBonus),critChanceBonus:'+'+pct(s.critChanceBonus),critDamageBonus:'+'+pct(s.critDamageBonus)};
  for(const [key,text]of Object.entries(values)){const el=document.querySelector('[data-live-stat="'+key+'"]');if(el&&el.textContent!==text)el.textContent=text;}
@@ -1326,6 +1337,7 @@ export function updateBuffsDisplay() {
   if (buffs.length === 0) {
     if (!container.classList.contains('buffs-empty')) {
       container.innerHTML = '';
+      container._lastHTML = '';
       container.classList.add('buffs-empty');
       container.style.display = 'none';
     }

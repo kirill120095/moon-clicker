@@ -6,7 +6,8 @@ import { handleLogin, handleRegister, handleLogout, handleResetProgress } from '
 import { gameEngine } from '../game/game.js';
 import { CONSTANTS } from '../../core/constants.js';
 import { appState, state } from '../../core/state.js';
-import { showToast } from './renderer.js';
+import { showToast, selectMoonCard } from './renderer.js';
+import { initMoonPortraits } from './moon-portraits.js';
 
 // ============================================================
 // 🌍 ГЛОБАЛЬНЫЕ ФУНКЦИИ ДЛЯ onclick В HTML
@@ -25,6 +26,10 @@ if (typeof window !== 'undefined') {
     if (isOpen) {
       window.closePanel(panelId);
     } else {
+      if (window.matchMedia('(max-width: 899px)').matches) {
+        const other = panelId === 'profilePanel' ? 'shopPanel' : 'profilePanel';
+        if (!document.getElementById(other)?.classList.contains('hidden')) window.closePanel(other);
+      }
       panel.classList.remove('hidden');
       updateToggleButton(panelId, true);
       refreshPanelOnOpen(panelId);
@@ -126,6 +131,7 @@ if (typeof window !== 'undefined') {
       try{fortuneWheel.open();}catch(error){console.error('[Fortune] Ошибка открытия',error);showToast('Ошибка открытия рулетки: '+error.message,'warning');}
     }
     else if (tabName === 'shop' || tabName === 'moons') {
+      if (tabName === 'moons') panel.querySelector('.panel-content').scrollTop = 0;
       if (window.updateShopUI) window.updateShopUI();
     } else if (tabName === 'prestige') {
       if(window.updatePrestigeUI)window.updatePrestigeUI();
@@ -242,6 +248,7 @@ if (typeof window !== 'undefined') {
 // 🎯 ИНИЦИАЛИЗАЦИЯ ADD EVENT LISTENER
 // ============================================================
 export function initEvents() {
+  initMoonPortraits(selectMoonCard);
   document.getElementById('applyCloneTargets')?.addEventListener('click',()=>{
    const targets=[...document.querySelectorAll('#cloneTargetFields select')].map(el=>el.value).filter(Boolean);
    gameEngine.setCloneTargets(targets);
