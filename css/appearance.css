@@ -1,0 +1,216 @@
+/* Every season shares the same controls and contrast, with its own artwork. */
+:root {
+  --look-accent: #8cecff;
+  --look-secondary: #b89dff;
+  --look-deep: #0c1228;
+  --look-panel: #20294b;
+  --look-line: color-mix(in srgb, var(--look-accent) 22%, transparent);
+  --look-soft: color-mix(in srgb, var(--look-accent) 10%, transparent);
+  --look-surface: linear-gradient(148deg, var(--look-panel), var(--look-deep) 85%);
+  --look-art: url('../assets/moons/seasons.webp');
+}
+:root[data-season=winter] {
+  --look-accent: #92ffdf;
+  --look-secondary: #99cfff;
+  --look-deep: #061827;
+  --look-panel: #153950;
+}
+:root[data-season=halloween] {
+  --look-accent: #ffc583;
+  --look-secondary: #d897ff;
+  --look-deep: #190f26;
+  --look-panel: #3a2043;
+}
+:root[data-season=aurora] {
+  --look-accent: #ffbddd;
+  --look-secondary: #88fae7;
+  --look-deep: #140f2b;
+  --look-panel: #392344;
+}
+:root[data-season] body {
+  background:
+    radial-gradient(ellipse at 18% 0, var(--look-panel), transparent 58%),
+    radial-gradient(ellipse at 90% 95%, color-mix(in srgb, var(--look-secondary) 12%, transparent), transparent 45%),
+    color-mix(in srgb, var(--look-deep) 64%, #020512);
+  accent-color: var(--look-accent);
+}
+.auth-card::before { content: none; }
+.brand-orbit span, .moon-roster-title span { color: var(--look-accent); }
+.app .panel {
+  background: linear-gradient(155deg, var(--look-panel), var(--look-deep) 47%) !important;
+  border-color: var(--look-line) !important;
+  box-shadow: 0 15px 40px #01041670 !important;
+}
+.app .panel-tabs {
+  background: color-mix(in srgb, var(--look-deep) 72%, transparent);
+  border-color: var(--look-line);
+  box-shadow: inset 0 2px var(--look-line);
+}
+.app .panel-tab:not(.active) { color: #bfcbe1; }
+.app .panel-tab.active, .app .panel-tab:hover {
+  background: var(--look-soft) !important;
+  color: var(--look-accent) !important;
+  border-color: var(--look-line) !important;
+}
+.app :is(#shopToggleBtn,#profileToggleBtn) {
+  color: var(--look-accent);
+  background: var(--look-surface);
+  border-color: var(--look-line);
+  box-shadow: 0 4px 14px #0003;
+}
+.app .moon-info-below :is(.level-controls-row, .info-row-top, .hp-bar-container, .timer-bar-container),
+.app :is(.shop-item, .quest-item, .achievement-item, .owned-moon-card),
+#moonDetails .moon-shop-card {
+  background: var(--look-surface);
+  border-color: var(--look-line) !important;
+}
+.app .moon-info-below :is(.level-controls-row, .info-row-top) { border-radius: 15px; }
+.app .level-control-btn:not(:disabled):hover { color: var(--look-accent); border-color: var(--look-accent); }
+.app .level-title { font-variant-numeric: tabular-nums; letter-spacing: .012em; }
+.app .moon-info-below .hp-bar {
+  background: linear-gradient(92deg, #127877, color-mix(in srgb, var(--look-accent) 36%, #0c9485));
+}
+.app .moon-info-below .timer-bar {
+  background: linear-gradient(90deg, #ad3352, color-mix(in srgb, var(--look-accent) 28%, #ee4b5c));
+}
+.app .buff-card { border-radius: 12px; }
+.app .next-goal { color: var(--look-accent); border-color: var(--look-line); background: var(--look-soft); }
+#shopPanel .panel-content:has(#moonsTabContent.active) #lunarLuckWidget { display: none; }
+
+/* Small landscape crops add atmosphere without a full-screen texture. */
+.appearance {
+  container-type: inline-size;
+  padding: clamp(12px, 1.25vw, 22px);
+  margin-bottom: 16px;
+  color: #f2f6ff;
+  border: 1px solid var(--look-line);
+  border-radius: 18px;
+  background: var(--look-surface);
+}
+.appearance h3, .sound-settings h3 {
+  font-size: clamp(17px, 1.35vw, 21px);
+  letter-spacing: -.025em;
+  margin: 0 0 14px;
+}
+.season-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(8px, 2cqi, 14px);
+}
+.season-grid button {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  padding: 8%;
+  min-width: 0;
+  min-height: 72px;
+  width: 100%;
+  aspect-ratio: 1.78;
+  text-align: left;
+  border: 1px solid #ffffff36;
+  border-radius: 14px;
+  background: linear-gradient(transparent 25%, #060921e8 98%), var(--look-art) var(--tile) / 200% 200% no-repeat;
+  color: white;
+  font-family: inherit;
+  font-size: clamp(13px, 3.6cqi, 18px);
+  line-height: 1.15;
+  font-weight: 720;
+  text-shadow: 0 2px 6px #020415;
+  cursor: pointer;
+}
+[data-look=orbit] { --tile: 0% 0%; }
+[data-look=winter] { --tile: 100% 0%; }
+[data-look=halloween] { --tile: 0% 100%; }
+[data-look=aurora] { --tile: 100% 100%; }
+.season-grid button:hover { border-color: #fff; }
+.season-grid button[aria-pressed=true] {
+  border-color: var(--look-accent);
+  box-shadow: 0 0 0 1px var(--look-accent);
+}
+.season-grid button[aria-pressed=true]::after {
+  content: "✓";
+  position: absolute;
+  right: 7px;
+  top: 7px;
+  width: 21px;
+  height: 21px;
+  line-height: 21px;
+  text-align: center;
+  font-size: 15px;
+  font-weight: bold;
+  color: #06182e;
+  background: var(--look-accent);
+  text-shadow: none;
+  border-radius: 50%;
+}
+.appearance .sound-check, .appearance .look-row, .saucer-hangar summary {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  gap: 10px;
+  font-size: clamp(14px, 3.5cqi, 16px);
+  margin: 0;
+  color: #edf2ff;
+  cursor: pointer;
+}
+.appearance input { width: 18px; height: 18px; }
+.appearance .look-row {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin: 16px 0 6px;
+}
+.look-row select, #performanceMode, #radioMode {
+  max-width: 100%;
+  color: #f4f8ff;
+  border: 1px solid var(--look-line);
+  padding: 10px;
+  border-radius: 10px;
+  font: inherit;
+  background: var(--look-deep);
+}
+.saucer-hangar { margin-top: 8px; border-top: 1px solid var(--look-line); }
+.saucer-hangar summary { padding-top: 8px; color: var(--look-accent); font-weight: 700; justify-content: space-between; }
+.saucer-hangar summary::after { content: '+'; font-size: 22px; }
+.saucer-hangar[open] summary::after { content: '−'; }
+.saucer-hangar[open] summary { margin-bottom: 12px; }
+#settingsTabContent .sound-check { flex-wrap: wrap; }
+#settingsTabContent .sound-settings > h3 {
+  color: #eef4ff;
+  padding: 8px 0 12px;
+  border-bottom: 1px solid var(--look-line);
+}
+#settingsTabContent .sound-row { grid-template-columns: 64px minmax(0, 1fr) 36px; }
+#settingsTabContent .sound-row input { min-width: 0; accent-color: var(--look-accent); }
+#settingsTabContent .sound-settings > .sound-check { font-size: 14px; min-height: 32px; }
+#settingsTabContent #radioModePanel select { width: 100%; min-width: 0; text-overflow: ellipsis; }
+#settingsTabContent #radioModePanel { min-width: 0; overflow-wrap: anywhere; }
+#profilePanel .panel-header { padding: 0 !important; min-width: 0; container-type: inline-size; }
+#profilePanel .panel-tabs {
+  display: grid;
+  grid-template-columns: 1.05fr 1.28fr .7fr 1.08fr;
+  gap: clamp(2px, 1cqi, 8px);
+  padding: clamp(5px, 2cqi, 12px);
+  width: 100%;
+  overflow: visible;
+}
+#profilePanel .panel-tab {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  justify-content: center;
+  align-items: center;
+  padding: 6px 0;
+  min-width: 0;
+  font-size: clamp(10px, 3.2cqi, 14px);
+  line-height: 1.2;
+  white-space: nowrap;
+}
+#profilePanel .panel-tab svg { width: 18px; height: 18px; }
+@container (max-width: 340px) {
+  .look-row select { width: 100%; }
+  .season-grid button { aspect-ratio: 1.53; padding: 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .moon-tile { transition: none; }
+  .moon-tile:hover { transform: none; }
+}

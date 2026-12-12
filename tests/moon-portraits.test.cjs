@@ -26,6 +26,29 @@ test('each moon has one unique atlas tile and a bounded transparent WebP', async
   }
 });
 
+test('classic and beach art have independent transparent HD and lightweight variants', async () => {
+  const { MOON_ORDER } = await rules;
+  const ids = new Set();
+  for (const id of MOON_ORDER) {
+    for (const folder of ['', 'hd', 'swim', 'swim-small']) {
+      const file = path.join(root, 'assets/moons', folder, id + '.webp');
+      const bytes = fs.readFileSync(file);
+      const hd = folder === 'hd' || folder === 'swim';
+      assert.equal(bytes.toString('ascii', 8, 16), 'WEBPVP8X');
+      assert.ok(bytes[20] & 16, file);
+      assert.ok(bytes.length <= (hd ? 480 : 128) * 1024, file);
+      const size = [bytes.readUIntLE(24, 3) + 1, bytes.readUIntLE(27, 3) + 1];
+      assert.deepEqual(size, hd ? [864, 1024] : [456, 512], file);
+      ids.add(require('node:crypto').createHash('sha256').update(bytes).digest('hex'));
+    }
+  }
+  assert.equal(ids.size, 4 * MOON_ORDER.length);
+  const atlas = fs.readFileSync(path.join(root, 'assets/moons/portraits-hd.webp'));
+  assert.equal(atlas.readUIntLE(24, 3) + 1, 3 * 384);
+  assert.equal(atlas.readUIntLE(27, 3) + 1, 3 * 384);
+  assert.ok(atlas.length < 750 * 1024);
+});
+
 test('one image per active moon, clean theme changes and local opt-out', async t => {
   const { paintMoon, initMoonPortraits } = await art;
   const classes = new Set();

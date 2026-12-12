@@ -14,7 +14,29 @@ export const PORTRAITS = Object.freeze({
 });
 
 const preference = 'moon_show_portraits';
-const imagePath = id => new URL('../../../assets/moons/' + id + '.webp', import.meta.url).href;
+const outfits = new Map();
+function outfit(id) {
+  if (!outfits.has(id)) {
+    let value;
+    try { value = localStorage.getItem('moon_outfit_' + id); } catch {}
+    outfits.set(id, value === 'swim' ? 'swim' : 'classic');
+  }
+  return outfits.get(id);
+}
+
+function imagePath(id) {
+  const low = document.documentElement.classList.contains('low-power');
+  const dir = outfit(id) === 'swim' ? (low ? 'swim-small/' : 'swim/') : (low ? '' : 'hd/');
+  return new URL('../../../assets/moons/' + dir + id + '.webp', import.meta.url).href;
+}
+
+export function outfitControls(id) {
+  const current = outfit(id);
+  return `<div class="outfit-switch" data-dress-for="${id}" role="group" aria-label="Наряд · ${PORTRAITS[id].name}">
+    <button type="button" data-outfit="classic" aria-pressed="${current === 'classic'}">Классика</button>
+    <button type="button" data-outfit="swim" aria-pressed="${current === 'swim'}">Бикини</button>
+  </div>`;
+}
 
 export function portraitStyle(id) {
   const { tile, color } = PORTRAITS[id];
@@ -31,7 +53,8 @@ function syncCharacter(inner) {
   }
   inner.classList.remove('art-error');
   img.onerror = () => { if (img.hasAttribute('src')) inner.classList.add('art-error'); };
-  img.src = imagePath(id);
+  const src = imagePath(id);
+  if (img.src !== src) img.src = src;
 }
 
 export function paintMoon(inner, app, id) {
@@ -71,16 +94,49 @@ export function initMoonPortraits(onSelect) {
   const dialog = document.getElementById('moonPortraitDialog');
   if (!details || !dialog) return;
   const image = dialog.querySelector('img');
-  dialog.onclose = () => image.removeAttribute('src');
-  dialog.onclick = event => { if (event.target === dialog) dialog.close(); };
-  details.onclick = event => {
-    const id = event.target.closest('[data-portrait]')?.dataset.portrait;
+  const inner = document.getElementById('moonInner');
+  const controls = document.getElementById('portraitOutfits');
+  const preview = id => {
     if (!MOON_ORDER.includes(id)) return;
     const caption = PORTRAITS[id].name + ' · ' + MOON_TYPES[id].name;
+    dialog.dataset.preview = id;
     dialog.querySelector('figcaption').textContent = caption;
     dialog.style.setProperty('--tint', PORTRAITS[id].color);
+    controls.innerHTML = outfitControls(id);
     image.alt = caption;
     image.src = imagePath(id);
     dialog.showModal();
   };
+  const dress = button => {
+    const id = button.closest('[data-dress-for]')?.dataset.dressFor;
+    const value = button.dataset.outfit;
+    if (!MOON_ORDER.includes(id) || !['classic', 'swim'].includes(value)) return;
+    outfits.set(id, value);
+    try { localStorage.setItem('moon_outfit_' + id, value); } catch {}
+    for (const choice of document.querySelectorAll(`[data-dress-for="${id}"] [data-outfit]`)) {
+      choice.setAttribute('aria-pressed', String(choice.dataset.outfit === value));
+    }
+    if (inner?.dataset.moon === id) syncCharacter(inner);
+    if (dialog.open) image.src = imagePath(id);
+    else if (inner?.dataset.moon !== id) preview(id);
+  };
+  dialog.onclose = () => {
+    image.removeAttribute('src');
+    controls.replaceChildren();
+    delete dialog.dataset.preview;
+  };
+  dialog.onclick = event => {
+    if (event.target === dialog) dialog.close();
+    const button = event.target.closest('[data-outfit]');
+    if (button) dress(button);
+  };
+  details.onclick = event => {
+    const button = event.target.closest('[data-outfit]');
+    if (button) dress(button);
+    else preview(event.target.closest('[data-portrait]')?.dataset.portrait);
+  };
+  window.addEventListener('moon-performance-change', () => {
+    if (inner) syncCharacter(inner);
+    if (dialog.open) image.src = imagePath(dialog.dataset.preview);
+  });
 }

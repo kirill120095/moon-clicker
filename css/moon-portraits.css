@@ -36,17 +36,19 @@ html:not(.classic-moons) .moon-inner:not(.art-error) .moon-character {
   html:not(.classic-moons) .moon-inner:not(.art-error) .moon-character { height: 105%; }
 }
 
-/* All collection, profile and detail tiles share one 432px WebP. */
+/* Use one atlas per quality tier, requested only on surfaces with thumbnails. */
+.low-power { --portrait-atlas: url("../assets/moons/thumbs.webp?v=solstice-1"); }
 .moon-thumb {
   display: block;
-  background: url("../assets/moons/thumbs.webp") var(--tile-x) var(--tile-y) / 300% 300% no-repeat,
-              var(--orb);
+  background: var(--portrait-atlas, url("../assets/moons/portraits-hd.webp")) var(--tile-x) var(--tile-y) / 300% 300% no-repeat,
+              radial-gradient(circle at 79% 26%, #0c1937 6%, var(--tint) 17%, transparent 17.6%),
+              radial-gradient(ellipse at 68% 12%, var(--tint), transparent 68%), #0c142b;
   background-clip: padding-box;
   border-radius: 50%;
   flex: none;
 }
 .classic-moons .moon-thumb { background-image: var(--orb); background-size: cover; }
-.classic-moons :is(.moon-persona, .moon-zoom) { display: none; }
+.classic-moons :is(.moon-persona, .moon-zoom, .outfit-switch) { display: none; }
 .moon-roster-title {
   display: flex;
   align-items: center;
@@ -86,6 +88,19 @@ html:not(.classic-moons) .moon-inner:not(.art-error) .moon-character {
   aspect-ratio: 1;
   border-radius: 0;
 }
+.moon-tile .moon-thumb::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: .8;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 13% 14%, white 0 .45%, transparent .8%),
+    radial-gradient(circle at 86% 37%, white 0 .45%, transparent .8%),
+    radial-gradient(circle at 19% 34%, var(--tint) 0 .7%, transparent 1%),
+    radial-gradient(circle at 7% 26%, var(--tint) 0 .5%, transparent .8%);
+}
+.classic-moons .moon-tile .moon-thumb::after { content: none; }
 .classic-moons .moon-tile .moon-thumb {
   top: 5%;
   left: 23%;
@@ -102,7 +117,7 @@ html:not(.classic-moons) .moon-inner:not(.art-error) .moon-character {
   position: absolute;
   inset: auto 0 0;
   padding: 23% 2px 6%;
-  background: linear-gradient(transparent, #040922c4 50%, #060c22fc);
+  background: linear-gradient(transparent, #040922b0 55%, #060c22fa 98%);
   font-size: clamp(10px, 3cqi, 15px);
   font-weight: 700;
   letter-spacing: -.02em;
@@ -211,25 +226,56 @@ html:not(.classic-moons) .moon-inner:not(.art-error) .moon-character {
   position: fixed;
   margin: auto;
   padding: 0;
-  width: min(414px, 89vw, 77svh);
-  background: #0e162a;
+  width: min(720px, 94vw, max(240px, 76svh - 92px));
+  max-height: 96dvh;
+  background: var(--look-deep, #0e162a);
   color: #fff;
-  border: 1px solid var(--tint);
+  border: 1px solid color-mix(in srgb, var(--tint) 62%, #10182d);
   border-radius: 20px;
-  overflow: hidden;
+  overflow: auto;
 }
 #moonPortraitDialog::backdrop { background: #030717db; }
 #moonPortraitDialog img {
-  display: block; width: 100%; height: auto; aspect-ratio: 1 / 1.12; object-fit: contain;
-  padding: 18px 10px 0;
+  display: block; width: 100%; height: auto; aspect-ratio: 864 / 1024; object-fit: contain;
+  max-height: calc(96dvh - 118px);
+  padding: 10px 6px 0;
   background: radial-gradient(ellipse at center, color-mix(in srgb, var(--tint) 25%, transparent), transparent 70%);
 }
-#moonPortraitDialog figcaption { padding: 16px; text-align: center; font-weight: 700; }
-#moonPortraitDialog button {
+#moonPortraitDialog figure { margin: 0; }
+#moonPortraitDialog figcaption { padding: 11px; text-align: center; font-weight: 700; }
+#moonPortraitDialog form button {
   position: absolute; top: 12px; right: 12px; width: 38px; height: 38px;
   font-size: 24px; cursor: pointer; border: 1px solid #ffffff66; border-radius: 50%;
   background: #0a132cce; color: #fff;
 }
+#portraitOutfits { padding: 0 16px 14px; max-width: 410px; margin: auto; }
+.outfit-switch {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: 4px;
+  gap: 4px;
+  border-radius: 13px;
+  border: 1px solid #d5e0ff22;
+  background: #04091b80;
+}
+#moonDetails .outfit-switch { margin: 0 0 14px; }
+.outfit-switch button {
+  background: none;
+  border-radius: 9px;
+  min-height: 36px;
+  border: 1px solid transparent;
+  color: #cfdaee;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 650;
+}
+.outfit-switch button[aria-pressed=true] {
+  color: var(--tint);
+  background: color-mix(in srgb, var(--tint) 15%, transparent);
+  border-color: color-mix(in srgb, var(--tint) 32%, transparent);
+}
+.outfit-switch button:hover { color: #fff; }
 #profileTabContent .moon-thumb { box-shadow: 0 0 0 1px var(--tint); border: none; }
 html:not(.classic-moons) #profileTabContent .moon-thumb { border-radius: 12px; }
 #profileTabContent .owned-moons-grid { grid-template-columns: repeat(auto-fit, minmax(min(103px, 100%), 1fr)); }

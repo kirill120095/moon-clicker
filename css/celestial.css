@@ -1,0 +1,207 @@
+/* Compact, theme-tinted scene between the existing stars and the game. */
+#celestialSky {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+  contain: strict;
+  --glow: rgb(var(--cs-a));
+  --halo: rgb(var(--cs-b));
+  background:
+    radial-gradient(ellipse 52% 39% at 29% 0%, rgba(var(--cs-a),.18), transparent),
+    radial-gradient(ellipse 65% 48% at 90% 86%, rgba(var(--cs-b),.19), transparent);
+}
+#celestialSky[hidden] { display: none; }
+#celestialSky canvas, .cs-scene { position: absolute; inset: 0; width: 100%; height: 100%; }
+#celestialSky canvas { opacity: .63; }
+#celestialSky[data-scene="nebula"] canvas { opacity: 1; }
+#celestialSky[data-paused="true"] *, #celestialSky[data-paused="true"] *::after {
+  animation-play-state: paused !important;
+}
+.cs-scene > * { position: absolute; }
+.cs-star {
+  width: calc(3 * var(--size));
+  aspect-ratio: 1;
+  background:
+    radial-gradient(circle, #fff, transparent 22%),
+    radial-gradient(ellipse 8% 50%, #fff, transparent),
+    radial-gradient(ellipse 50% 8%, #fff, transparent),
+    radial-gradient(circle, rgba(var(--cs-a),.7), transparent 66%);
+  opacity: .74;
+}
+.cs-star:nth-child(odd) { animation: cs-breathe 3.2s var(--delay) ease-in-out infinite alternate; }
+@keyframes cs-breathe {
+  from { transform: scale(.66); opacity: .29; }
+  to { transform: scale(1.13); opacity: 1; }
+}
+
+/* Two translucent wisps drift across the cloud texture. */
+.cs-veil, .cs-plume {
+  width: 66vw;
+  height: 24vh;
+  top: 2%;
+  left: 18%;
+  transform: rotate(-15deg);
+  background:
+    radial-gradient(ellipse 32% 61% at 64% 40%, rgba(var(--cs-a),.18), transparent),
+    radial-gradient(ellipse 50% 48% at 37% 45%, rgba(var(--cs-b),.22), transparent);
+}
+.cs-veil { animation: cs-tide 17s -6s ease-in-out alternate infinite; }
+.cs-plume { top: 70%; left: 35%; animation: cs-tide 23s -18s ease-in-out alternate infinite; }
+@keyframes cs-tide {
+  from { transform: translate(-9%,5%) rotate(-18deg); opacity: .46; }
+  to { transform: translate(8%,-6%) rotate(-12deg); opacity: 1; }
+}
+
+/* Comets have a small luminous nucleus and a fading, tapered tail. */
+.cs-meteor {
+  --run: clamp(150px, 30vw, 600px);
+  width: clamp(85px, 15vw, 290px);
+  height: 2px;
+  transform-origin: left center;
+  transform: rotate(-36deg);
+  background: linear-gradient(90deg, #fff, var(--glow) 11%, rgba(var(--cs-b),.45) 50%, transparent);
+  animation: cs-fall 6.4s var(--delay) linear infinite;
+}
+.cs-meteor::before, .cs-meteor::after {
+  content: "";
+  position: absolute;
+  left: -3px;
+  top: -1px;
+  width: 8px;
+  height: 4px;
+  border-radius: 100%;
+  background: white;
+  box-shadow: 0 0 6px 2px white, 3px 0 14px 5px var(--glow);
+}
+.cs-meteor::after {
+  width: 85%;
+  height: 18px;
+  top: -8px;
+  background: radial-gradient(ellipse 96% 50% at 0% 50%, rgba(var(--cs-a),.46), transparent);
+  box-shadow: none;
+}
+.cs-meteor:nth-of-type(even) { width: clamp(75px, 10vw, 230px); animation-duration: 4.7s; }
+.cs-meteor:nth-of-type(3n) { --glow: var(--halo); }
+@keyframes cs-fall {
+  0% { opacity: 0; transform: rotate(-36deg) translateX(calc(.5 * var(--run))) scaleX(.24); }
+  7% { opacity: 1; }
+  25% { opacity: .86; transform: rotate(-36deg) translateX(calc(-.45 * var(--run))); }
+  34%,100% { opacity: 0; transform: rotate(-36deg) translateX(calc(-.75 * var(--run))) scaleX(.38); }
+}
+
+/* The luminous back arc disappears behind the shadow. The front arc crosses it. */
+.cs-hole {
+  top: 17%;
+  left: 60%;
+  width: clamp(260px, min(34vw, 61vh), 720px);
+  aspect-ratio: 2;
+  transform: translate(-50%,-50%) rotate(-14deg);
+  background: radial-gradient(ellipse 48% 49%, rgba(var(--cs-b),.36), transparent);
+  animation: cs-arrive 1.4s ease-out;
+}
+@keyframes cs-arrive {
+  from { transform: translate(-50%,-50%) rotate(-20deg) scale(.8); opacity: .64; }
+}
+.cs-hole > * { position: absolute; border-radius: 100%; }
+.cs-ring {
+  inset: 6% 27%;
+  background: radial-gradient(closest-side,
+    transparent 42%, rgba(var(--cs-b),.3) 49%, var(--halo) 58%, #fff 61%,
+    rgba(var(--cs-a),.64) 65%, transparent 68%,
+    rgba(var(--cs-b),.47) 70%, transparent 72%, transparent 78%,
+    rgba(var(--cs-a),.29) 79%, transparent 81%);
+}
+.cs-umbra {
+  inset: 25% 37.5%;
+  background: radial-gradient(ellipse at 38% 30%, #000006 53%, #040219 73%, #151331 97%);
+  box-shadow: 0 0 1px 1px #fff, 0 0 8px 1px var(--glow), 0 -4px 21px 2px var(--halo);
+}
+.cs-disk {
+  inset: 43% 0 32%;
+  overflow: hidden;
+  background: radial-gradient(closest-side,
+    transparent 19%, rgba(var(--cs-b),.44) 21%, var(--halo) 24%, #fff 27%,
+    var(--glow) 31%, rgba(var(--cs-a),.17) 37%, rgba(var(--cs-a),.47) 40%,
+    transparent 43%, rgba(var(--cs-b),.52) 46%, transparent 64%,
+    rgba(var(--cs-b),.4) 66%, transparent 68%, transparent 79%,
+    rgba(var(--cs-a),.25) 80%, transparent 83% );
+}
+.cs-spiral {
+  position: absolute;
+  left: 0;
+  top: -350%;
+  width: 100%;
+  aspect-ratio: 1;
+  background: conic-gradient(transparent 8%, #fff 16%, transparent 23% 60%, var(--glow) 72%, transparent 85%);
+  mask-image: radial-gradient(closest-side, transparent 23%, black 31%, transparent 52%);
+  animation: cs-swirl 9s linear infinite;
+}
+@keyframes cs-swirl { to { transform: rotate(360deg); } }
+.cs-glint {
+  inset: 46% 0 45%;
+  background:
+    radial-gradient(ellipse 17% 48% at 36% 50%, #fff, transparent),
+    radial-gradient(ellipse 48% 18% at 50% 50%, #fff 24%, var(--glow) 48%, transparent);
+}
+
+/* Seasonal details. No full-screen animated filter or continuously repainted canvas. */
+.cs-snow, .cs-ember {
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+  color: #e6ffff;
+  background: currentColor;
+  box-shadow: 0 0 6px var(--glow), 26px 57px 1px -1px currentColor, -43px -17px 1px -1px currentColor;
+  animation: cs-snowfall 12s var(--delay) linear infinite;
+}
+.cs-snow:nth-child(odd), .cs-ember:nth-child(odd) { animation-duration: 8s; }
+.cs-ember { color: #ffb456; animation-direction: reverse; animation-duration: 5s; }
+@keyframes cs-snowfall {
+  0% { transform: translate(1vw,-22vh); opacity: 0; }
+  30% { transform: translate(-1.6vw,-9vh); opacity: .8; }
+  66% { transform: translate(.6vw,7vh); opacity: .66; }
+  100% { transform: translate(-1vw,22vh); opacity: 0; }
+}
+.cs-bat {
+  width: clamp(31px, 3vw, 64px);
+  aspect-ratio: 2;
+  left: 41%;
+  top: 18%;
+  transform: rotate(-13deg);
+  background: linear-gradient(#140b2e, #04010b);
+  clip-path: polygon(0 0, 23% 9%, 42% 42%, 43% 21%, 50% 36%, 57% 21%, 58% 42%, 77% 9%, 100% 0,
+    90% 29%, 91% 52%, 79% 47%, 70% 66%, 61% 64%, 50% 100%, 39% 64%, 30% 66%, 21% 47%, 9% 52%, 10% 29%);
+  animation: cs-bat 8s ease-in-out infinite alternate;
+}
+.cs-bat + .cs-bat { top: 12%; left: 45%; width: 23px; animation-delay: -1.6s; }
+@keyframes cs-bat {
+  0% { transform: translate(-4vw,0) rotate(-17deg); }
+  52% { transform: translate(4vw,-4vh) rotate(13deg) scaleY(.66); }
+  100% { transform: translate(14vw,2vh) rotate(-6deg); }
+}
+.cs-curtain {
+  top: -14%;
+  left: 12%;
+  width: 76%;
+  height: 46%;
+  background: linear-gradient(116deg,
+    transparent 16%, rgba(var(--cs-b),.1) 22%, rgba(var(--cs-b),.4) 26%, transparent 32%,
+    rgba(var(--cs-a),.38) 37%, transparent 39%, rgba(var(--cs-a),.18) 41%,
+    transparent 54%, rgba(var(--cs-b),.34) 60%, transparent 68%,
+    rgba(var(--cs-a),.22) 70%, transparent 79%);
+  mask-image: radial-gradient(ellipse 50% 50% at center, #000 17%, transparent);
+  animation: cs-tide 13s -3s ease-in-out alternate infinite;
+}
+@media (max-width: 760px) {
+  .cs-hole { left: 68%; width: min(74vw, 355px); top: 16%; }
+}
+.low-power #celestialSky * { animation: none; }
+.low-power #celestialSky .cs-meteor { animation: cs-fall 5s var(--delay) linear infinite; }
+.low-power .cs-meteor::before, .low-power .cs-snow, .low-power .cs-ember { box-shadow: none; }
+@media (prefers-reduced-motion: reduce) {
+  #celestialSky * { animation: none !important; }
+}
+.reduce-effects #celestialSky * { animation: none !important; }

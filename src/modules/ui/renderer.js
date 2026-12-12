@@ -1,6 +1,6 @@
 import { getVisibleShards, getVisibleCasinoTotals } from './currency-display.js';
 import { renderStarfield } from './starfield.js';
-import { PORTRAITS, paintMoon, portraitStyle } from './moon-portraits.js';
+import { PORTRAITS, paintMoon, portraitStyle, outfitControls } from './moon-portraits.js';
 import { formatNumber, formatMoney, formatPrice, formatExact, formatBaseDamage } from '../../utils/numbers.js';
 export { formatNumber };
 // ============================================================
@@ -559,6 +559,7 @@ function _updateMoonShop() {
           <div class="moon-meta">${rarity.name}${owned ? ' · Ур. ' + moonLevel + ' / ' + maxMoonLevel : ' · ' + formatPrice(displayCost) + ' 💎'}</div>
         </div>
       </div>
+      ${outfitControls(id)}
       <div class="moon-shop-actions">${actionsHtml}</div>
       ${baseStatsHtml ? `<div class="moon-base">${baseStatsHtml}</div>` : ''}
       <div class="moon-shop-mechanic">

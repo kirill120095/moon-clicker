@@ -8,6 +8,7 @@ import { CONSTANTS } from '../../core/constants.js';
 import { appState, state } from '../../core/state.js';
 import { showToast, selectMoonCard } from './renderer.js';
 import { initMoonPortraits } from './moon-portraits.js';
+import { initAppearance } from './appearance.js';
 
 // ============================================================
 // 🌍 ГЛОБАЛЬНЫЕ ФУНКЦИИ ДЛЯ onclick В HTML
@@ -249,6 +250,7 @@ if (typeof window !== 'undefined') {
 // ============================================================
 export function initEvents() {
   initMoonPortraits(selectMoonCard);
+  initAppearance();
   document.getElementById('applyCloneTargets')?.addEventListener('click',()=>{
    const targets=[...document.querySelectorAll('#cloneTargetFields select')].map(el=>el.value).filter(Boolean);
    gameEngine.setCloneTargets(targets);
