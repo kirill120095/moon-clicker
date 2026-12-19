@@ -37,10 +37,11 @@ html:not(.classic-moons) .moon-inner:not(.art-error) .moon-character {
 }
 
 /* Use one atlas per quality tier, requested only on surfaces with thumbnails. */
+:root { --eclipse-portrait: url("../assets/moons/eclipse.webp?v=frost-1"); }
 .low-power { --portrait-atlas: url("../assets/moons/thumbs.webp?v=solstice-1"); }
 .moon-thumb {
   display: block;
-  background: var(--portrait-atlas, url("../assets/moons/portraits-hd.webp")) var(--tile-x) var(--tile-y) / 300% 300% no-repeat,
+  background: var(--portrait-atlas, url("../assets/moons/portraits-hd.webp")) var(--tile-x) var(--tile-y) / var(--crop, 300% 300%) no-repeat,
               radial-gradient(circle at 79% 26%, #0c1937 6%, var(--tint) 17%, transparent 17.6%),
               radial-gradient(ellipse at 68% 12%, var(--tint), transparent 68%), #0c142b;
   background-clip: padding-box;
@@ -278,16 +279,14 @@ html:not(.classic-moons) .moon-inner:not(.art-error) .moon-character {
 .outfit-switch button:hover { color: #fff; }
 #profileTabContent .moon-thumb { box-shadow: 0 0 0 1px var(--tint); border: none; }
 html:not(.classic-moons) #profileTabContent .moon-thumb { border-radius: 12px; }
-#profileTabContent .owned-moons-grid { grid-template-columns: repeat(auto-fit, minmax(min(103px, 100%), 1fr)); }
+#profileTabContent .owned-moons-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 #profileTabContent .owned-moon-card { min-width: 0; font-family: inherit; }
 #profileTabContent .owned-moon-emoji { width: 56px; height: 56px; }
 #profileTabContent .owned-moon-name { white-space: normal; overflow-wrap: anywhere; }
 #profileTabContent .profile-moon-emoji:not(.empty) { width: 48px; height: 48px; }
-@container (max-width: 279px) {
-  .moon-roster { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .moon-tile-label { font-size: 11px; }
-  .moon-tile:last-child { grid-column: 1 / -1; width: calc(50% - 3px); justify-self: center; }
-}
+.moon-roster > :nth-child(10):last-child,
+.owned-moons-grid > :nth-child(10):last-child { grid-column: 2; }
+#moonDetails [hidden] { display: none; }
 @container (min-width: 530px) {
   .moon-tile { aspect-ratio: 1.4; }
 }

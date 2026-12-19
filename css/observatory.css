@@ -4,7 +4,7 @@
 .obs-nav{padding:4px;background:#060c1dbb;border:1px solid var(--rim);border-radius:16px}
 .obs-btn,.obs-nav button,.obs-search>*{background:#121c35;color:#e8efff;border:1px solid var(--rim,#446186);border-radius:11px;font:600 14px/1.3 system-ui;padding:10px;min-height:40px;cursor:pointer}
 .obs-nav button{flex:1;background:none;color:#b5c6e1;border-color:transparent;padding:9px 5px}
-.obs-nav button[aria-pressed=true],.obs-actions button,.eclipse-card button:first-of-type:not(:disabled){background:linear-gradient(115deg,var(--look-accent,#61f4ff),var(--look-secondary,#b4a1ff));color:#081128;box-shadow:0 2px 12px #61f4ff14}
+.obs-nav button[aria-pressed=true],.obs-actions button{background:linear-gradient(115deg,var(--look-accent,#61f4ff),var(--look-secondary,#b4a1ff));color:#081128;box-shadow:0 2px 12px #61f4ff14}
 .obs-btn:disabled{opacity:.68;cursor:default}
 .obs-btn:enabled:hover,.obs-nav button:hover,.obs-search>*:focus{border-color:var(--look-accent,#8beeff)}
 .obs-search>*{min-width:0;flex:1;font-size:13px}
@@ -57,12 +57,11 @@
   #inventoryTabContent .moon-inventory-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
   .obs-search>*{flex-basis:100%}
 }
-.eclipse-card,.eclipse-dialog{position:relative;isolation:isolate;border:1px solid #e4a46277;border-radius:20px;padding:18px;color:#fff4df;background:radial-gradient(ellipse at 100% 0,#743b3944,transparent 75%),linear-gradient(140deg,#1d1b3c,#090d21);font:500 14px/1.5 system-ui}
-.eclipse-card{margin:14px 0;padding-right:clamp(84px,24%,130px)}
-.eclipse-card h3,.eclipse-dialog h2{margin:0;font-size:21px;letter-spacing:-.03em}
-.eclipse-card p,.eclipse-dialog p{color:#dfd9ec;margin:8px 0 12px}
-.eclipse-card button,.eclipse-dialog button{margin:3px}
-.eclipse-card::after,.eclipse-ring::before{content:"";position:absolute;right:5%;top:50%;transform:translateY(-50%);width:18%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 65% 60%,#070818 54%,#321831 83%,#ffb14d);box-shadow:-3px -2px 1px #fff3cc,0 0 8px #ffc84e,0 0 24px #ff7122,0 0 62px #fc53469c;z-index:-1}
+.eclipse-dialog{position:relative;isolation:isolate;border:1px solid #e4a46277;border-radius:20px;padding:18px;color:#fff4df;background:radial-gradient(ellipse at 100% 0,#743b3944,transparent 75%),linear-gradient(140deg,#1d1b3c,#090d21);font:500 14px/1.5 system-ui}
+.eclipse-dialog h2{margin:0;font-size:21px;letter-spacing:-.03em}
+.eclipse-dialog p{color:#dfd9ec;margin:8px 0 12px}
+.eclipse-dialog button{margin:3px}
+.eclipse-ring::before{content:"";position:absolute;top:50%;transform:translateY(-50%);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 65% 60%,#070818 54%,#321831 83%,#ffb14d);box-shadow:-3px -2px 1px #fff3cc,0 0 8px #ffc84e,0 0 24px #ff7122,0 0 62px #fc53469c;z-index:-1}
 .eclipse-dialog{margin:auto;width:min(410px,94vw);max-height:92dvh;text-align:center;padding:16px}
 .eclipse-dialog::backdrop{background:#05081bdd}
 .eclipse-ring{position:relative;width:min(100%,42vh);aspect-ratio:1;margin:auto;isolation:isolate}
@@ -75,38 +74,14 @@
 #moonInner[data-corona="4"]{--corona:#fff4ad}
 #moonInner[data-corona="5"]{--corona:#79ffc3}
 #moonInner[data-corona]:not([data-corona=""]){outline:2px solid var(--corona);outline-offset:4px;border-radius:50%;box-shadow:0 0 32px var(--corona),inset 0 0 15px var(--corona)!important}
-.eclipse-card.eclipse-battle{padding:16px}
-.eclipse-battle::after{top:48px;width:min(14%,55px);right:6%}
-.eclipse-battle h3,.eclipse-battle .eclipse-stat{max-width:76%}
-.eclipse-battle .eclipse-stat{color:#ffd590;font-size:13px;font-weight:700;min-height:38px}
-.eclipse-battle .eclipse-note:empty{display:none}
+#eclipseDetails .moon-shop-actions {flex-wrap:wrap;gap:8px}
+#eclipseDetails .moon-shop-actions button {flex:1 1 124px;white-space:normal;line-height:1.35}
+#eclipseDetails > p:not(:empty) {font-size:13px;line-height:1.5;margin:0 0 12px;color:#dce7ff}
+#eclipseDetails > .eclipse-note:not(:empty) {color:var(--tint)}
 .eclipse-skills{margin-top:10px;border-top:1px solid #ffc38642;padding-top:10px}
 .eclipse-skills summary{color:#ffd18e;cursor:pointer}
 .eclipse-skills p{font-size:13px;color:#b5bbd5}
 .eclipse-skills p.learned{color:#82efcc}
-.eclipse-battle[hidden],.eclipse-battle button[hidden]{display:none}
-.eclipse-battle .eclipse-stat{min-height:0}
-.eclipse-battle .eclipse-explain{line-height:1.55;color:#ffe9ce}
-.eclipse-tile{--tint:#ffbd69}
-#moonShopItems .eclipse-tile.is-active{border-color:var(--look-accent)}
-:root:not(.classic-moons) .moon-thumb[style*="--eclipse-art"]{
- background: url("../assets/moons/eclipse.webp") 47% 3% / 167% auto no-repeat,
- radial-gradient(circle at 80% 26%,#1d0f1f 12%,#ffd383 13%,#df633e 17%,transparent 24%),linear-gradient(130deg,#170e2f,#9e463d)
-}
-#moonShopItems:has(.eclipse-tile){grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
-#moonShopItems:has(.eclipse-tile) .moon-tile{aspect-ratio:.77}
-#moonShopItems:has(.eclipse-tile) .moon-tile-label{padding:4px 1px;font-size:clamp(10px,2.52cqi,14px);overflow-wrap:anywhere;line-height:1.15}
-#moonShopItems:has(.eclipse-tile) .moon-tile .moon-thumb{height:100%;aspect-ratio:auto}
-@container(max-width:470px){
- #moonShopItems:has(.eclipse-tile){grid-template-columns:repeat(3,minmax(0,1fr))}
- #moonShopItems:has(.eclipse-tile) .moon-tile{aspect-ratio:1.2}
- #moonShopItems:has(.eclipse-tile) .moon-tile .moon-thumb{height:auto;aspect-ratio:1}
- #moonShopItems:has(.eclipse-tile) .eclipse-tile{grid-column:2;width:100%}
- #moonShopItems:has(.eclipse-tile) .moon-tile-label{padding:18% 0 4%;font-size:clamp(10px,3cqi,14px)}
-}
-@container(max-width:320px){
- #moonShopItems:has(.eclipse-tile){grid-template-columns:repeat(2,minmax(0,1fr))}
-}
 .eclipse-impact{position:absolute;top:8%;color:#ffd47d;background:#261224ec;border:1px solid #ecae64;padding:6px 12px;border-radius:20px;pointer-events:none;z-index:5;font:800 18px system-ui}
 @media(prefers-reduced-motion:no-preference){.eclipse-impact{animation:eclipse-fade 1.15s ease-out both}}
 @keyframes eclipse-fade{0%{opacity:0;transform:translateY(12px)}18%,68%{opacity:1}100%{opacity:0;transform:translateY(-18px)}}

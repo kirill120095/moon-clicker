@@ -4,12 +4,18 @@ import { initSaucers } from './saucers.js';
 const seasons = ['orbit', 'winter', 'halloween', 'aurora'];
 const scenes = ['cycle', 'meteors', 'nebula', 'eclipse', 'off'];
 
-function preference(key, options) {
+// A manual theme choice always takes priority over the holiday default.
+export function defaultSeason(date = new Date()) {
+  const month = date.getMonth();
+  return month === 11 || (month === 0 && date.getDate() <= 14) ? 'winter' : 'orbit';
+}
+
+function preference(key, options, fallback = options[0]) {
   try {
     const value = localStorage.getItem(key);
     if (options.includes(value)) return value;
   } catch { /* Private browsing can disable storage. */ }
-  return options[0];
+  return fallback;
 }
 
 export function initAppearance() {
@@ -32,7 +38,7 @@ export function initAppearance() {
     window.dispatchEvent(new CustomEvent('moon-look-change'));
   };
 
-  root.dataset.season = preference('moon_season', seasons);
+  root.dataset.season = preference('moon_season', seasons, defaultSeason());
   root.dataset.sky = preference('moon_sky', scenes);
   paint();
   for (const button of buttons) {

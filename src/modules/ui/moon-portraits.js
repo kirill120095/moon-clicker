@@ -1,4 +1,8 @@
 import { MOON_TYPES, MOON_ORDER } from '../../core/constants.js';
+import { escapeHTML } from '../../utils/security.js';
+
+// The collection also includes the rune unlock, which has no shop price or equipment.
+export const COLLECTION_ORDER = Object.freeze([...MOON_ORDER, 'eclipse']);
 
 // Positions in thumbs.webp are independent of object iteration and unlock order.
 export const PORTRAITS = Object.freeze({
@@ -10,11 +14,11 @@ export const PORTRAITS = Object.freeze({
   fire:     { name: 'Аки',    color: '#ffa16d', tile: 5 },
   gold:     { name: 'Аурелия',color: '#ffdc85', tile: 6 },
   cosmic:   { name: 'Астра',  color: '#ff9ae3', tile: 7 },
-  clone:    { name: 'Мира',   color: '#a0fff0', tile: 8 }
+  clone:    { name: 'Мира',   color: '#a0fff0', tile: 8 },
+  eclipse:  { name: 'Эйра',   color: '#ffd580' }
 });
 
 const preference = 'moon_show_portraits';
-const eclipseArt={name:'Эйра',color:'#ffd580'};
 // Eclipse has its own rune progression. Keep it outside the priced moon/equipment lists.
 if(!MOON_TYPES.eclipse)Object.defineProperty(MOON_TYPES,'eclipse',{value:{
   id:'eclipse',emoji:'🌑',name:'Затмение',rarity:'mythic',specialName:'Поглощение',
@@ -35,7 +39,9 @@ function outfit(id) {
 function imagePath(id) {
   const low = document.documentElement.classList.contains('low-power');
   const dir = outfit(id) === 'swim' ? (low ? 'swim-small/' : 'swim/') : (low ? '' : 'hd/');
-  return new URL('../../../assets/moons/' + dir + id + '.webp', import.meta.url).href;
+  const url = new URL('../../../assets/moons/' + dir + id + '.webp', import.meta.url);
+  if (id === 'eclipse' && outfit(id) === 'classic') url.search = 'v=frost-1';
+  return url.href;
 }
 
 export function outfitControls(id) {
@@ -46,16 +52,28 @@ export function outfitControls(id) {
   </div>`;
 }
 
+export function moonCardHeader(id, meta) {
+  const name = PORTRAITS[id].name;
+  return `<div class="moon-shop-header">
+    <button type="button" class="moon-zoom" data-portrait="${id}" aria-label="Открыть портрет · ${name}"><span class="moon-thumb"></span></button>
+    <div class="moon-heading">
+      <span class="moon-persona">${name}</span>
+      <h4 class="moon-shop-name">${escapeHTML(MOON_TYPES[id].name)}</h4>
+      <div class="moon-meta">${escapeHTML(meta)}</div>
+    </div>
+  </div>${outfitControls(id)}`;
+}
+
 export function portraitStyle(id) {
-  if(id==='eclipse')return '--tint:#ffd580;--eclipse-art:1;--orb:'+MOON_TYPES.eclipse.gradient;
   const { tile, color } = PORTRAITS[id];
+  if (id === 'eclipse') return `--tint:${color};--portrait-atlas:var(--eclipse-portrait);--tile-x:45%;--tile-y:2%;--crop:160% auto;--orb:${MOON_TYPES[id].gradient}`;
   return `--tint:${color};--tile-x:${tile % 3 * 50}%;--tile-y:${Math.floor(tile / 3) * 50}%;--orb:${MOON_TYPES[id].gradient}`;
 }
 
 function syncCharacter(inner) {
   const img = inner.querySelector('.moon-character');
   const id = inner.dataset.moon;
-  if (!img || (id!=='eclipse'&&!MOON_ORDER.includes(id))) return;
+  if (!img || !COLLECTION_ORDER.includes(id)) return;
   if (document.documentElement.classList.contains('classic-moons')) {
     img.removeAttribute('src');
     return;
@@ -67,8 +85,8 @@ function syncCharacter(inner) {
 }
 
 export function paintMoon(inner, app, id) {
-  if ((id!=='eclipse'&&!MOON_ORDER.includes(id)) || inner.dataset.moon === id) return;
-  const moon = MOON_TYPES[id], art = id==='eclipse'?eclipseArt:PORTRAITS[id];
+  if (!COLLECTION_ORDER.includes(id) || inner.dataset.moon === id) return;
+  const moon = MOON_TYPES[id], art = PORTRAITS[id];
   if (inner.dataset.moon) app.classList.remove('moon-theme-' + inner.dataset.moon);
   app.classList.add('moon-theme-' + id);
   app.classList.toggle('blood-mode', id === 'blood');
@@ -97,7 +115,7 @@ export function initMoonPortraits(onSelect) {
   const roster = document.getElementById('moonShopItems');
   if (roster) roster.onclick = event => {
     const id = event.target.closest('[data-select-moon]')?.dataset.selectMoon;
-    if (MOON_ORDER.includes(id)) onSelect(id);
+    if (COLLECTION_ORDER.includes(id)) onSelect(id);
   };
   const details = document.getElementById('moonDetails');
   const dialog = document.getElementById('moonPortraitDialog');
@@ -106,7 +124,7 @@ export function initMoonPortraits(onSelect) {
   const inner = document.getElementById('moonInner');
   const controls = document.getElementById('portraitOutfits');
   const preview = id => {
-    if (!MOON_ORDER.includes(id)) return;
+    if (!COLLECTION_ORDER.includes(id)) return;
     const caption = PORTRAITS[id].name + ' · ' + MOON_TYPES[id].name;
     dialog.dataset.preview = id;
     dialog.querySelector('figcaption').textContent = caption;
@@ -119,7 +137,7 @@ export function initMoonPortraits(onSelect) {
   const dress = button => {
     const id = button.closest('[data-dress-for]')?.dataset.dressFor;
     const value = button.dataset.outfit;
-    if (!MOON_ORDER.includes(id) || !['classic', 'swim'].includes(value)) return;
+    if (!COLLECTION_ORDER.includes(id) || !['classic', 'swim'].includes(value)) return;
     outfits.set(id, value);
     try { localStorage.setItem('moon_outfit_' + id, value); } catch {}
     for (const choice of document.querySelectorAll(`[data-dress-for="${id}"] [data-outfit]`)) {

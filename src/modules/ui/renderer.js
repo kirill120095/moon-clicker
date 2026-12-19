@@ -1,6 +1,7 @@
 import { getVisibleShards, getVisibleCasinoTotals } from './currency-display.js';
 import { renderStarfield } from './starfield.js';
-import { PORTRAITS, paintMoon, portraitStyle, outfitControls } from './moon-portraits.js';
+import { canEnter } from './eclipse.js';
+import { COLLECTION_ORDER, paintMoon, portraitStyle, moonCardHeader } from './moon-portraits.js';
 import { formatNumber, formatMoney, formatPrice, formatExact, formatBaseDamage } from '../../utils/numbers.js';
 export { formatNumber };
 // ============================================================
@@ -280,9 +281,9 @@ export function updatePrestigeUI(){
       !document.getElementById('profileTabContent')?.classList.contains('active'))) return;
  const p=getPrestigeSummary(state),container=document.getElementById('prestigeShop'),profile=document.getElementById('profilePrestige');
  const profileKey=JSON.stringify(p);
- if(profile&&(profileKey!==prestigeProfileKey||!profile.childElementCount)&&!document.getElementById('profilePanel')?.classList.contains('hidden'))profile.innerHTML='<div class="profile-block"><div class="profile-block-header"><span class="block-icon">🌟</span><span class="block-title">Вечный престиж</span></div><div class="stats-grid">'+[
- ['🌟','Монеты',p.coins],['✨','Вознесения',p.ascensions],['⚔️','Урон','+'+Math.round(p.damageBonus*100)+'%'],['💎','Добыча','+'+Math.round(p.shardBonus*100)+'%'],['🎯','Шанс крита','+'+Math.round(p.critBonus*100)+'%'],['🛸','Урон тарелок','+'+Math.round(p.ufoDamage*100)+'%'],['⏱️','Сокращение интервала кликов тарелки',Math.round(p.ufoHaste*100)+'%'],['🎁','Награды заданий','×'+p.rewardMultiplier.toLocaleString('ru-RU')],['🔊','Шанс эха',Math.round(p.echoChance*100)+'%'],['🚀','Стартовый капитал',formatMoney(p.startShards)+' 💎'],['👹','Урон боссам','+'+Math.round(p.bossDamage*100)+'%'],['⏳','Время босса','+'+p.bossTime+' с'],['📚','Космос за убийство',(MOON_TYPES.cosmic.mechanicParams.baseDamagePerKill+p.archivePerKill).toLocaleString('ru-RU')],['🌌','Вечные слоты',p.extraSlots],['📈','Рекорд прохождения',p.runRecord],['🔮','При вознесении',p.pendingCoins+' 🌟']
- ].map(([icon,label,value])=>'<div class="stat-card"><div class="stat-card-icon">'+icon+'</div><div class="stat-card-label">'+label+'</div><div class="stat-card-value">'+value+'</div></div>').join('')+'</div></div>';
+ if(profile&&(profileKey!==prestigeProfileKey||!profile.childElementCount)&&!document.getElementById('profilePanel')?.classList.contains('hidden'))profile.innerHTML='<div class="profile-block"><div class="profile-block-header"><span class="block-icon profile-icon" data-icon="crown" aria-hidden="true"></span><span class="block-title">Вечный престиж</span></div><div class="stats-grid">'+[
+ ['starlight','Монеты',p.coins],['comet','Вознесения',p.ascensions],['sword','Урон','+'+Math.round(p.damageBonus*100)+'%'],['gem','Добыча','+'+Math.round(p.shardBonus*100)+'%'],['target','Шанс крита','+'+Math.round(p.critBonus*100)+'%'],['orbit','Урон тарелок','+'+Math.round(p.ufoDamage*100)+'%'],['clock','Сокращение интервала кликов тарелки',Math.round(p.ufoHaste*100)+'%'],['gift','Награды заданий','×'+p.rewardMultiplier.toLocaleString('ru-RU')],['resonance','Шанс эха',Math.round(p.echoChance*100)+'%'],['comet','Стартовый капитал',formatMoney(p.startShards)+' 💎'],['burst','Урон боссам','+'+Math.round(p.bossDamage*100)+'%'],['clock','Время босса','+'+p.bossTime+' с'],['book','Космос за убийство',(MOON_TYPES.cosmic.mechanicParams.baseDamagePerKill+p.archivePerKill).toLocaleString('ru-RU')],['eclipse','Вечные слоты',p.extraSlots],['crown','Рекорд прохождения',p.runRecord],['eclipse','При вознесении',p.pendingCoins+' 🌟']
+ ].map(([icon,label,value])=>'<div class="stat-card"><div class="stat-card-icon profile-icon" data-icon="'+icon+'" aria-hidden="true"></div><div class="stat-card-label">'+label+'</div><div class="stat-card-value">'+value+'</div></div>').join('')+'</div></div>';
  prestigeProfileKey=profile&&!document.getElementById('profilePanel')?.classList.contains('hidden')?profileKey:prestigeProfileKey;
  if(!container||!document.getElementById('prestigeTabContent')?.classList.contains('active'))return;
  const shopKey=JSON.stringify([p,state.prestige?.upgrades]);if(shopKey===prestigeShopKey&&container.childElementCount)return;prestigeShopKey=shopKey;
@@ -401,10 +402,10 @@ const moonPct = value => moonPercent.format(value).replace(/\s/g, '');
 
 export function selectMoonCard(id) {
   const roster = document.getElementById('moonShopItems');
-  if (!roster || !MOON_ORDER.includes(id)) return;
+  if (!roster || !COLLECTION_ORDER.includes(id)) return;
   roster.dataset.selected = id;
   _updateMoonShop();
-  const actions = document.querySelector('#moonDetails .moon-shop-actions');
+  const actions = document.querySelector('#moonDetails > :not([hidden]) .moon-shop-actions');
   if (actions && actions.getBoundingClientRect().bottom > window.innerHeight - 16) {
     actions.scrollIntoView({ block: 'nearest' });
   }
@@ -414,12 +415,12 @@ function updateMoonRoster(roster, selected) {
   // Preserve focus and portrait nodes when the balance changes or a level is gained.
   const record = Math.max(state.runMaxLevel || 1, state.currentLevel || 1);
   const key = JSON.stringify([selected, state.ownedMoons, state.activeMoons, state.moonLevels,
-    MOON_ORDER.findIndex(id => record < MOON_TYPES[id].unlockLevel)]);
+    MOON_ORDER.findIndex(id => record < MOON_TYPES[id].unlockLevel), canEnter(state, 0), state.prestige?.eclipse?.phase]);
   if (roster.dataset.key === key && roster.childElementCount) return;
   const count = document.getElementById('moonOwnedCount');
-  count.textContent = state.ownedMoons.length + ' / ' + MOON_ORDER.length;
+  count.textContent = state.ownedMoons.length + ' / ' + COLLECTION_ORDER.length;
   let index = 0;
-  for (const id of MOON_ORDER) {
+  for (const id of COLLECTION_ORDER) {
     const moon = MOON_TYPES[id];
     let button = roster.children[index++];
     if (!button) {
@@ -433,8 +434,10 @@ function updateMoonRoster(roster, selected) {
       roster.appendChild(button);
     }
     const owned = state.ownedMoons.includes(id), active = state.activeMoons.includes(id);
-    const locked = !owned && !getMoonPurchaseAccess(state,id).unlocked;
-    const label = owned ? (active ? '✓ ' : '') + (state.moonLevels[id] || 1) : locked ? 'lock' : '+';
+    const eclipse = id === 'eclipse';
+    const locked = !owned && !(eclipse ? canEnter(state, 0) : getMoonPurchaseAccess(state,id).unlocked);
+    const level = (eclipse ? state.prestige?.eclipse?.phase : state.moonLevels[id]) || 1;
+    const label = owned ? (active ? '✓ ' : '') + level : locked ? 'lock' : eclipse ? '✦' : '+';
     const badge = button.children[1];
     if (badge.dataset.state !== label) {
       badge.dataset.state = label;
@@ -445,8 +448,8 @@ function updateMoonRoster(roster, selected) {
     button.classList.toggle('is-active', active);
     button.setAttribute('aria-pressed', String(id === selected));
     button.setAttribute('aria-label', moon.name + ' · ' + (owned
-      ? 'уровень ' + (state.moonLevels[id] || 1) + (active ? ', активна' : '')
-      : locked ? 'пока закрыта' : 'открыта для покупки'));
+      ? 'уровень ' + level + (active ? ', активна' : '')
+      : locked ? 'пока закрыта' : eclipse ? 'доступно испытание' : 'открыта для покупки'));
   }
   roster.dataset.key = key;
 }
@@ -457,7 +460,7 @@ function moonAffordability(m, money, level, cloneUpgrades) {
 
 function _updateMoonShop() {
   const roster = document.getElementById('moonShopItems');
-  const container = document.getElementById('moonDetails');
+  const container = document.getElementById('moonStandardDetails');
   if (!roster || !container) return;
   const owner = state.user?.id || '';
   if (roster.dataset.owner !== owner) {
@@ -465,8 +468,11 @@ function _updateMoonShop() {
     delete roster.dataset.selected;
   }
   const id = roster.dataset.selected || state.activeMoon || 'normal';
-  if (!MOON_ORDER.includes(id)) return;
+  if (!COLLECTION_ORDER.includes(id)) return;
   updateMoonRoster(roster, id);
+  container.hidden = id === 'eclipse';
+  document.getElementById('eclipseDetails').hidden = id !== 'eclipse';
+  if (id === 'eclipse') return;
   const moon = MOON_TYPES[id];
   const owned = state.ownedMoons.includes(id);
   const isActive = state.activeMoons.includes(id);
@@ -551,15 +557,7 @@ function _updateMoonShop() {
     ? [...container.querySelectorAll('button,summary')].indexOf(document.activeElement) : -1;
   container.innerHTML = `
     <article class="moon-shop-card rarity-${moon.rarity}" style="${portraitStyle(id)}">
-      <div class="moon-shop-header">
-        <button type="button" class="moon-zoom" data-portrait="${id}" aria-label="Открыть портрет · ${PORTRAITS[id].name}"><span class="moon-thumb"></span></button>
-        <div class="moon-heading">
-          <span class="moon-persona">${PORTRAITS[id].name}</span>
-          <h4 class="moon-shop-name">${escapeHTML(moon.name)}</h4>
-          <div class="moon-meta">${rarity.name}${owned ? ' · Ур. ' + moonLevel + ' / ' + maxMoonLevel : ' · ' + formatPrice(displayCost) + ' 💎'}</div>
-        </div>
-      </div>
-      ${outfitControls(id)}
+      ${moonCardHeader(id, rarity.name + (owned ? ' · Ур. ' + moonLevel + ' / ' + maxMoonLevel : ' · ' + formatPrice(displayCost) + ' 💎'))}
       <div class="moon-shop-actions">${actionsHtml}</div>
       ${baseStatsHtml ? `<div class="moon-base">${baseStatsHtml}</div>` : ''}
       <div class="moon-shop-mechanic">
@@ -706,7 +704,7 @@ function _updateProfile() {
   const level = state.currentLevel || 1;
   const title = getTitle(level);
   const activeMoons = state.activeMoons || [];
-  const ownedMoons = state.ownedMoons || [];
+  const ownedMoons = COLLECTION_ORDER.filter(id => state.ownedMoons?.includes(id));
   const maxSlots = state.maxSlots || 1;
   // Server updates (including wheel payouts) must not rebuild the entire profile.
   // Only changes to its structure (moon cards, synergies, identity) require a rebuild.
@@ -731,9 +729,9 @@ function _updateProfile() {
         <div class="profile-moon-info">
           <div class="profile-moon-name">${escapeHTML(moon.name)}</div>
           <div class="profile-moon-level">Ур. ${level}</div>
-          <div class="profile-moon-special">✨ ${escapeHTML(moon.specialName || '')}</div>
+          <div class="profile-moon-special">${escapeHTML(moon.specialName || '')}</div>
         </div>
-        <button class="btn-moon-deactivate" onclick="window.toggleMoonActive('${moonId}')" title="Деактивировать">
+        <button class="btn-moon-deactivate" onclick="window.toggleMoonActive('${moonId}')" aria-label="Снять луну · ${escapeHTML(moon.name)}" title="Деактивировать">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
       </div>
@@ -761,13 +759,13 @@ function _updateProfile() {
     const rarity = RARITY_CONFIG[moon.rarity] || RARITY_CONFIG.common;
     
     ownedMoonsHtml += `
-      <button type="button" class="owned-moon-card rarity-${moon.rarity} ${isActive ? 'is-active' : ''}" aria-pressed="${isActive}" onclick="window.toggleMoonActive('${moonId}')">
+      <button type="button" data-owned-moon="${moonId}" class="owned-moon-card rarity-${moon.rarity} ${isActive ? 'is-active' : ''}" aria-pressed="${isActive}" onclick="window.toggleMoonActive('${moonId}')">
         <span class="owned-moon-visual">
           <span class="owned-moon-emoji moon-thumb" style="${portraitStyle(moonId)}" aria-hidden="true"></span>
           <span class="owned-moon-level-badge">Ур. ${level}</span>
         </span>
         <span class="owned-moon-name">${escapeHTML(moon.name)}</span>
-        <span class="owned-moon-rarity" style="background: ${rarity.gradient}">${rarity.name}</span>
+        <span class="owned-moon-rarity" style="--rarity:${rarity.color}">${rarity.name}</span>
         <span class="btn-owned-moon-toggle ${isActive ? 'active' : ''}" aria-hidden="true">
           ${isActive ? '✓' : '+'}
         </span>
@@ -822,143 +820,144 @@ function _updateProfile() {
       </div>
       <div class="profile-info">
         <div class="profile-name">${escapeHTML(state.user.user_metadata?.username || 'Игрок')}</div>
-        <div class="profile-email">${state.user.app_metadata?.login_mode === 'username' ? 'Вход по логину' : escapeHTML(state.user.email || '-')}</div>
+          ${state.user.app_metadata?.login_mode === 'username' ? '' : `<div class="profile-email">${escapeHTML(state.user.email || '')}</div>`}
         <div class="profile-title" data-live-stat="levelTitle">${title}</div>
       </div>
     </div>
 
-    <div class="profile-block">
+    <div class="profile-block" data-profile-group="overview">
       <div class="profile-block-header">
-        <span class="block-icon">⚔️</span>
+        <span class="block-icon profile-icon" data-icon="sword" aria-hidden="true"></span>
         <span class="block-title">Боевые характеристики</span>
       </div>
       <div class="combat-stats">
         <div class="combat-stat">
-          <div class="combat-stat-icon">🗡️</div>
+          <div class="combat-stat-icon profile-icon" data-icon="sword" aria-hidden="true"></div>
           <div class="combat-stat-info">
             <div class="combat-stat-label">Базовый урон</div>
             <div class="combat-stat-value" data-live-stat="baseDamage">${formatBaseDamage(baseDamage)}</div>
           </div>
         </div>
         <div class="combat-stat">
-          <div class="combat-stat-icon">💥</div>
+          <div class="combat-stat-icon profile-icon" data-icon="burst" aria-hidden="true"></div>
           <div class="combat-stat-info">
-            <div class="combat-stat-label">Текущий урон · без случайных эффектов</div>
+            <div class="combat-stat-label">Текущий урон</div>
             <div class="combat-stat-value highlight" data-live-stat="finalDamage">${formatNumber(finalDamage)}</div>
           </div>
         </div>
         <div class="combat-stat">
-          <div class="combat-stat-icon">🎯</div>
+          <div class="combat-stat-icon profile-icon" data-icon="target" aria-hidden="true"></div>
           <div class="combat-stat-info">
             <div class="combat-stat-label">Шанс крита</div>
             <div class="combat-stat-value" data-live-stat="critChance">${finalCritChance}%</div>
           </div>
         </div>
         <div class="combat-stat">
-          <div class="combat-stat-icon">⚡</div>
+          <div class="combat-stat-icon profile-icon" data-icon="electric" aria-hidden="true"></div>
           <div class="combat-stat-info">
             <div class="combat-stat-label">Урон крита</div>
             <div class="combat-stat-value" data-live-stat="critDamage">${formatNumber(combat.critDamage)} · ${finalCritMultiplier}×</div>
           </div>
         </div>
       </div>
+      <p class="combat-live-note">Текущий урон показан без случайных эффектов.</p>
     </div>
 
-    <div class="profile-block">
+    <div class="profile-block" data-profile-group="overview">
       <div class="profile-block-header">
-        <span class="block-icon">📊</span>
+        <span class="block-icon profile-icon" data-icon="gift" aria-hidden="true"></span>
         <span class="block-title">Текущие бонусы</span>
       </div>
       <div class="bonuses-grid">
         <div class="bonus-card damage-bonus">
-          <div class="bonus-card-icon">⚔️</div>
+          <div class="bonus-card-icon profile-icon" data-icon="sword" aria-hidden="true"></div>
           <div class="bonus-card-label">Урон</div>
           <div class="bonus-card-value" data-live-stat="damageBonus">+${Math.round(totalDamageBonus * 100)}%</div>
         </div>
         <div class="bonus-card shard-bonus">
-          <div class="bonus-card-icon">💎</div>
+          <div class="bonus-card-icon profile-icon" data-icon="gem" aria-hidden="true"></div>
           <div class="bonus-card-label">Осколки</div>
           <div class="bonus-card-value" data-live-stat="shardBonus">+${Math.round(totalShardBonus * 100)}%</div>
         </div>
         <div class="bonus-card crit-chance-bonus">
-          <div class="bonus-card-icon">🎯</div>
-          <div class="bonus-card-label">Крит шанс</div>
+          <div class="bonus-card-icon profile-icon" data-icon="target" aria-hidden="true"></div>
+          <div class="bonus-card-label">Шанс крита</div>
           <div class="bonus-card-value" data-live-stat="critChanceBonus">+${Math.round(totalCritChanceBonus * 100)}%</div>
         </div>
         <div class="bonus-card crit-damage-bonus">
-          <div class="bonus-card-icon">💥</div>
-          <div class="bonus-card-label">Крит урон</div>
+          <div class="bonus-card-icon profile-icon" data-icon="burst" aria-hidden="true"></div>
+          <div class="bonus-card-label">Урон крита</div>
           <div class="bonus-card-value" data-live-stat="critDamageBonus">+${Math.round(totalCritDamageBonus * 100)}%</div>
         </div>
       </div>
     </div>
 
-    <div class="profile-block"><div class="profile-block-header"><span class="block-icon">⏱️</span><span class="block-title">Действующие эффекты · сейчас</span></div><div id="liveCombatEffects" class="live-combat-effects"></div><p class="combat-live-note">Обновляется в реальном времени. Случайные молнии и двойные криты указаны отдельно от обычного урона.</p></div>
-    <div class="profile-block">
+    <div class="profile-block" data-profile-group="effects"><div class="profile-block-header"><span class="block-icon profile-icon" data-icon="clock" aria-hidden="true"></span><span class="block-title">Действующие эффекты</span></div><div id="liveCombatEffects" class="live-combat-effects"></div><p class="combat-live-note">Обновляется в реальном времени. Случайные молнии и двойные криты указаны отдельно от обычного урона.</p></div>
+    <div class="profile-block" data-profile-group="moons">
       <div class="profile-block-header">
-        <span class="block-icon">⭐</span>
+        <span class="block-icon profile-icon" data-icon="starlight" aria-hidden="true"></span>
         <span class="block-title">Активные луны</span>
         <span class="block-counter">${activeMoons.length}/${maxSlots}</span>
       </div>
       <div class="active-moons-list">${activeMoonsHtml}</div>
     </div>
 
-    <div class="profile-block">
+    <div class="profile-block" data-profile-group="moons">
       <div class="profile-block-header">
-        <span class="block-icon">🌙</span>
+        <span class="block-icon profile-icon" data-icon="moonstone" aria-hidden="true"></span>
         <span class="block-title">Коллекция лун</span>
-        <span class="block-counter">${ownedMoons.length}/${Object.keys(MOON_TYPES).length}</span>
+        <span class="block-counter">${ownedMoons.length}/${COLLECTION_ORDER.length}</span>
       </div>
       <div class="owned-moons-grid">${ownedMoonsHtml}</div>
     </div>
 
-    <div class="profile-block">
+    <div class="profile-block" data-profile-group="moons">
       <div class="profile-block-header">
-        <span class="block-icon">🔗</span>
+        <span class="block-icon profile-icon" data-icon="resonance" aria-hidden="true"></span>
         <span class="block-title">Активные синергии</span>
         <span class="block-counter">${activeSynergies.length}</span>
       </div>
       <div class="synergies-list">${synergiesHtml}</div>
     </div>
 
-    <div class="profile-block">
+    <div class="profile-block" data-profile-group="stats">
       <div class="profile-block-header">
-        <span class="block-icon">📈</span>
+        <span class="block-icon profile-icon" data-icon="book" aria-hidden="true"></span>
         <span class="block-title">Статистика</span>
       </div>
       <div class="stats-grid">
         <div class="stat-card">
-          <div class="stat-card-icon">👆</div>
+          <div class="stat-card-icon profile-icon" data-icon="pointer" aria-hidden="true"></div>
           <div class="stat-card-label">Всего кликов</div>
           <div class="stat-card-value" data-live-stat="lifetimeClicks">${formatNumber(data.total_clicks || 0)}</div>
         </div>
         <div class="stat-card">
-          <div class="stat-card-icon">👆</div>
+          <div class="stat-card-icon profile-icon" data-icon="pointer" aria-hidden="true"></div>
           <div class="stat-card-label">Кликов в прохождении</div>
           <div class="stat-card-value" data-live-stat="runClicks">${formatNumber(state.runClickCount ?? state.clickCount ?? 0)}</div>
         </div>
         <div class="stat-card">
-          <div class="stat-card-icon">🌘</div>
+          <div class="stat-card-icon profile-icon" data-icon="eclipse" aria-hidden="true"></div>
           <div class="stat-card-label">Убито лун</div>
           <div class="stat-card-value" data-live-stat="moonKills" title="Убийства в текущем прохождении, включая боссов">${formatNumber(state.moonKills || 0)}</div>
         </div>
         <div class="stat-card">
-          <div class="stat-card-icon">👹</div>
+          <div class="stat-card-icon profile-icon" data-icon="burst" aria-hidden="true"></div>
           <div class="stat-card-label">Боссов</div>
           <div class="stat-card-value" data-live-stat="bossKills">${state.bossKills || 0}</div>
         </div>
         <div class="stat-card">
-          <div class="stat-card-icon">🌙</div>
+          <div class="stat-card-icon profile-icon" data-icon="moonstone" aria-hidden="true"></div>
           <div class="stat-card-label">Лун</div>
           <div class="stat-card-value">${ownedMoons.length}</div>
         </div>
         <div class="stat-card">
-          <div class="stat-card-icon">🎰</div>
+          <div class="stat-card-icon profile-icon" data-icon="resonance" aria-hidden="true"></div>
           <div class="stat-card-label">Слотов</div>
           <div class="stat-card-value" data-live-stat="slots">${maxSlots}/${getSlotLimit(state)}</div>
         </div>
         <div class="stat-card">
-          <div class="stat-card-icon">💎</div>
+          <div class="stat-card-icon profile-icon" data-icon="gem" aria-hidden="true"></div>
           <div class="stat-card-label">Всего осколков</div>
           <div class="stat-card-value" data-live-stat="shards">${formatMoney(getVisibleShards(data.shards))}</div>
         </div>
@@ -973,7 +972,7 @@ function _updateProfile() {
           <div class="stat-card-value"><span data-live-stat="casinoWon">${formatMoney(getVisibleCasinoTotals(state.wheelEconomy).totalWon)}</span> 💎</div>
         </div>
         <div class="stat-card">
-          <div class="stat-card-icon">⏱️</div>
+          <div class="stat-card-icon profile-icon" data-icon="clock" aria-hidden="true"></div>
           <div class="stat-card-label">В игре</div>
           <div class="stat-card-value" data-live-stat="playTime">${formatTime(state.totalSecondsPlayed || 0)}</div>
         </div>
@@ -1000,11 +999,11 @@ export function updateLiveCombatProfile(){
  damageBonus:'+'+pct(s.damageBonus),shardBonus:'+'+pct(s.shardBonus),critChanceBonus:'+'+pct(s.critChanceBonus),critDamageBonus:'+'+pct(s.critDamageBonus)};
  for(const [key,text]of Object.entries(values)){const el=document.querySelector('[data-live-stat="'+key+'"]');if(el&&el.textContent!==text)el.textContent=text;}
  const rows=s.sources.filter(b=>b.damage||b.shards||b.crit||b.critDamage).map(b=>b.name+': '+[['урон',b.damage],['добыча',b.shards],['шанс крита',b.crit],['крит. урон',b.critDamage]].filter(([,v])=>v).map(([label,v])=>label+' +'+pct(v)).join(' · '));
- for(const item of equipment)rows.push('💠 '+getItemProperties(item).map(formatItemProperty).join(' | '));
- if(s.echoChance){const full=Math.floor(s.echoChance),extra=s.echoChance-full;rows.push('🔊 Эхо выстрела: '+full+' гарант. повторов'+(extra?' · '+pct(extra)+' шанс ещё одного':'')+' · '+pct(s.echoDamage)+' урона');}
- if(state.pendingEchoes)rows.push('🔊 Ожидают эха: '+formatNumber(state.pendingEchoes)+' повторов');
- if(s.crystalsPerClick)rows.push('💠 Кристалл за клик: +'+formatMoney(s.crystalsPerClick)+' 💎 за клик или выстрел тарелки');
- if(s.cloneTargets?.length)rows.push('🪞 Клон: '+s.cloneTargets.map(id=>MOON_TYPES[id].name+' ×'+getMoonPower(state,id).toLocaleString('ru-RU')).join(' · '));
+ for(const item of equipment)rows.push(getItemProperties(item).map(formatItemProperty).join(' | '));
+ if(s.echoChance){const full=Math.floor(s.echoChance),extra=s.echoChance-full;rows.push('Эхо выстрела: '+full+' гарант. повторов'+(extra?' · '+pct(extra)+' шанс ещё одного':'')+' · '+pct(s.echoDamage)+' урона');}
+ if(state.pendingEchoes)rows.push('Ожидают эха: '+formatNumber(state.pendingEchoes)+' повторов');
+ if(s.crystalsPerClick)rows.push('Кристалл за клик: +'+formatMoney(s.crystalsPerClick)+' 💎 за клик или выстрел тарелки');
+ if(s.cloneTargets?.length)rows.push('Клон: '+s.cloneTargets.map(id=>MOON_TYPES[id].name+' ×'+getMoonPower(state,id).toLocaleString('ru-RU')).join(' · '));
  if(s.baseDamageBonus)rows.push('Космическая луна: +'+formatBaseDamage(s.baseDamageBonus)+' базового урона (уровень и убийства)');
  if(s.goldMultiplier!==1)rows.push('Золотая луна: награда ×'+s.goldMultiplier);
  if(s.fullCombo)rows.push('Полное комбо: бонус добычи активен');
@@ -1017,15 +1016,15 @@ export function updateLiveCombatProfile(){
  if(electric)rows.push('Молнии: случайные ×2 / ×5 / ×10; накопление неудач '+(state.runtime?._pityClicks||0));
  const target=document.getElementById('liveCombatEffects'),signature=JSON.stringify(rows);
  if(target&&target.dataset.signature!==signature){
-  const icons={'Эхо выстрела':'🔊','Ожидают эха':'🔊','Кристалл за клик':'💠','Клон':'🪞','Космическая луна':'🌌','Золотая луна':'🌟','Полное комбо':'✨','Тень':'🌑','Лёд':'🧊','Кровь':'🩸','За текущую луну':'💎','Флот':'🛸','Молнии':'⚡'};
-  const metricIcons={'урон':'⚔️','добыча':'💎','шанс крита':'🎯','крит. урон':'💥'};
+  const icons={'Эхо выстрела':'resonance','Ожидают эха':'clock','Кристалл за клик':'gem','Клон':'resonance','Космическая луна':'comet','Золотая луна':'crown','Полное комбо':'burst','Тень':'eclipse','Лёд':'gem','Кровь':'burst','За текущую луну':'gem','Флот':'orbit','Молнии':'electric'};
+  const metricIcons={'урон':'sword','добыча':'gem','шанс крита':'target','крит. урон':'burst'};
   target.replaceChildren();
   for(const text of rows){
    const split=text.indexOf(':'),title=split<0?text:text.slice(0,split),details=split<0?'Активно':text.slice(split+1).trim();
-   const icon=icons[title]||'✨';
+   const icon=icons[title]||'starlight';
    const tile=document.createElement('div');tile.className='combat-effect-tile';tile.tabIndex=0;tile.setAttribute('aria-label',title+': '+details);tile.title=title+': '+details;
    const heading=document.createElement('div');heading.className='combat-effect-heading';
-   const symbol=document.createElement('span');symbol.className='combat-effect-symbol';symbol.textContent=icon;
+   const symbol=document.createElement('span');symbol.className='combat-effect-symbol profile-icon';symbol.dataset.icon=icon;symbol.setAttribute('aria-hidden','true');
    const label=document.createElement('span');label.className='combat-effect-label';label.textContent=title;
    heading.append(symbol,label);tile.appendChild(heading);
    const formula=document.createElement('div');formula.className='combat-effect-formula';
@@ -1033,7 +1032,7 @@ export function updateLiveCombatProfile(){
    const pieces=details.split(/(крит\. урон|шанс крита|добыча|урон)/gi);
    for(const piece of pieces){
     const key=piece.toLowerCase(),symbol=metricIcons[key];
-    if(symbol){const metric=document.createElement('span');metric.className='combat-effect-metric';metric.textContent=symbol;metric.title=piece;metric.setAttribute('aria-label',piece);formula.appendChild(metric);}
+    if(symbol){const metric=document.createElement('span');metric.className='combat-effect-metric profile-icon';metric.dataset.icon=symbol;metric.title=piece;metric.setAttribute('aria-label',piece);formula.appendChild(metric);}
     else formula.appendChild(document.createTextNode(piece));
    }
    tile.appendChild(formula);target.appendChild(tile);
@@ -1081,10 +1080,10 @@ async function _updateLeaders() {
       const rankClass = i === 0 ? 'rank-gold' : (i === 1 ? 'rank-silver' : (i === 2 ? 'rank-bronze' : ''));
       html += `
         <div class="leader-item ${isMe ? 'is-me' : ''} ${rankClass}">
-          <div class="leader-rank">#${i + 1}</div>
+          <div class="leader-rank">${i + 1}</div>
           <div class="leader-name">${escapeHTML(p.username || 'Аноним')} <span class="leader-online-dot" data-online-player="${escapeHTML(p.player_id || '')}" title="Проверяем онлайн…" aria-label="Подключаем онлайн"></span></div>
           <div class="leader-level" title="Максимальный достигнутый уровень">Макс. ур. ${p.max_level || p.level || 0}</div>
-          <div class="leader-clicks">👆 ${formatNumber(p.total_clicks || 0)}</div>
+          <div class="leader-clicks" aria-label="Кликов · ${formatNumber(p.total_clicks || 0)}"><span class="profile-icon" data-icon="pointer" aria-hidden="true"></span> ${formatNumber(p.total_clicks || 0)}</div>
         </div>
       `;
     });

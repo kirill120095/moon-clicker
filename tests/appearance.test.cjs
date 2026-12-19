@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-function mount(saved = {}) {
+function mount(saved = {}, date = new Date(2026, 9, 1)) {
   const localStorage = {
     getItem: key => saved[key],
     setItem: (key, value) => { saved[key] = value; }
@@ -29,7 +29,9 @@ function mount(saved = {}) {
     portraitOutfits: { replaceChildren() {} }
   };
   const document = { documentElement: root, getElementById: id => nodes[id], querySelectorAll: () => [] };
-  const context = { window, document, localStorage, CustomEvent: Event, URL };
+  const context = { window, document, localStorage, CustomEvent: Event, URL,
+    Date: class extends Date { constructor() { super(date); } }
+  };
   function load(name, stubs) {
     const source = fs.readFileSync(path.join(__dirname, '../src/modules/ui', name + '.js'), 'utf8');
     const scope = { ...context, ...stubs };
@@ -111,4 +113,36 @@ test('blocked storage keeps defaults and allows session-only changes', () => {
   dress('gold', 'swim');
   moonPortraits.onchange();
   assert.match(active.src, /\/swim\/gold\./);
+});
+
+test('winter is the default from December through January 14, unless the player picked a theme', () => {
+  for (const [month, day, season] of [[10,30,'orbit'], [11,1,'winter'], [0,14,'winter'], [0,15,'orbit']]) {
+    const saved = {};
+    assert.equal(mount(saved, new Date(2026, month, day)).root.dataset.season, season);
+    assert.deepEqual(saved, {});
+  }
+  for(const look of ['orbit', 'aurora', 'halloween']) {
+    assert.equal(mount({moon_season:look}, new Date(2026,11,31)).root.dataset.season, look);
+  }
+});
+
+test('Eira shares the portrait dialog, saved outfits and low power mode', () => {
+  const saved = {};
+  const { moonDetails, moonInner, dress, active, preview, dialog, classes, window, moonPortraits } = mount(saved);
+  moonDetails.onclick({ target: { closest: s => s === '[data-portrait]' && { dataset: { portrait: 'eclipse' } } } });
+  assert.equal(dialog.dataset.preview, 'eclipse');
+  assert.match(preview.src, /hd\/eclipse\.webp/);
+  dress('eclipse', 'swim');
+  assert.equal(saved.moon_outfit_eclipse, 'swim');
+  assert.match(preview.src, /swim\/eclipse\.webp/);
+  moonInner.dataset.moon = 'eclipse';
+  moonPortraits.onchange();
+  assert.equal(active.src, preview.src);
+  classes.add('low-power');
+  window.dispatchEvent(new Event('moon-performance-change'));
+  assert.match(active.src, /swim-small\/eclipse\.webp/);
+  dress('eclipse', 'classic');
+  assert.match(active.src, /moons\/eclipse\.webp/);
+  assert.equal(preview.src, active.src);
+  assert.equal(saved.moon_outfit_gold, undefined);
 });

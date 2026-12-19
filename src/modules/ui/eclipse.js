@@ -1,3 +1,5 @@
+import { MOON_ORDER } from '../../core/constants.js';
+
 // Each move toggles a rune and its two neighbours on the ring.
 export const thresholds = [300,350,400,450,500,550,600,650,700,750];
 export function toggle(mask,i,n) {
@@ -28,7 +30,14 @@ export function sortBag(items,slots,filter,sort,query,describe){
     if(filter==='keep' && !item.keep)return false;
     if(filter==='locked' && !item.locked)return false;
     return !query || describe(item).toLowerCase().includes(query.trim().toLowerCase());
-  }).sort((a,b)=>sort==='level'?b.item.rarity-a.item.rarity:
+  }).sort((a,b)=>{
+    if (sort === 'moon') {
+      const left = slots.get(a.item.id), right = slots.get(b.item.id);
+      if (!left || !right) return Number(!!right) - Number(!!left) || b.item.rarity - a.item.rarity;
+      return MOON_ORDER.indexOf(left.moon) - MOON_ORDER.indexOf(right.moon) || left.i - right.i;
+    }
+    return sort==='level'?b.item.rarity-a.item.rarity:
     sort==='type'?a.item.type.localeCompare(b.item.type)||b.item.rarity-a.item.rarity:
-    sort==='new'?b.item.id-a.item.id:a.i-b.i);
+    sort==='new'?b.item.id-a.item.id:a.i-b.i;
+  });
 }

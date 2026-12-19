@@ -8,6 +8,7 @@ import { CONSTANTS } from '../../core/constants.js';
 import { appState, state } from '../../core/state.js';
 import { showToast, selectMoonCard } from './renderer.js';
 import { initMoonPortraits } from './moon-portraits.js';
+import { initObservatory } from './observatory.js';
 import { initAppearance } from './appearance.js';
 
 // ============================================================
@@ -101,6 +102,7 @@ if (typeof window !== 'undefined') {
     const targetContent = document.getElementById(`${tabName}TabContent`);
     if (targetContent) targetContent.classList.add('active');
 
+    panel.querySelector('.panel-content').scrollTop = 0;
     if(tabName==='inventory')gameEngine.refreshInventory?.();
     else gameEngine.closeEquipmentPicker?.();
     
@@ -251,6 +253,7 @@ if (typeof window !== 'undefined') {
 export function initEvents() {
   initMoonPortraits(selectMoonCard);
   initAppearance();
+  initObservatory();
   document.getElementById('applyCloneTargets')?.addEventListener('click',()=>{
    const targets=[...document.querySelectorAll('#cloneTargetFields select')].map(el=>el.value).filter(Boolean);
    gameEngine.setCloneTargets(targets);

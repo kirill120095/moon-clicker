@@ -1,5 +1,6 @@
 import {appState,state} from '../../core/state.js';
-import {MOON_TYPES, ITEM_TYPES, ITEM_MAX_LEVEL, getItemProperties, formatItemProperty, getEquippedItems} from '../../core/constants.js';
+import {moonCardHeader, portraitStyle} from './moon-portraits.js';
+import {MOON_TYPES, MOON_ORDER, RARITY_CONFIG, ITEM_TYPES, getItemProperties, formatItemProperty, getEquippedItems} from '../../core/constants.js';
 import {thresholds,phase,toggle,canEnter,slotMap,sortBag} from './eclipse.js';
 
 const $=id=>document.getElementById(id);
@@ -16,18 +17,31 @@ function observe(node,fn,opts={childList:true}){
 }
 function profile(){
   const tab=$('profileTabContent'), content=$('profileContent');
-  const nav=el('nav','obs-nav');nav.ariaLabel='Разделы профиля';
+  const nav=el('nav','obs-nav');
+  nav.ariaLabel='Разделы профиля';
   tab.prepend(nav);
-  let group=0;
-  ['Обзор','Эффекты','Луны','Статистика'].forEach((title,i)=>nav.append(button(title,()=>{
-    group=i;render();nav.closest('.panel-content').scrollTop=0;
-  })));
+  let group='overview';
   function render(){
-    [...nav.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(i===group)));
-    const blocks=content.querySelectorAll(':scope > .profile-block');
-    const sections=[0,0,0,1,2,2,2,3];
-    blocks.forEach((b,i)=>b.classList.toggle('obs-away',blocks.length===sections.length&&i>0&&group!==sections[i]));
-    $('profilePrestige').classList.toggle('obs-away',group!==3);
+    for(const node of tab.querySelectorAll('[data-profile-group]')){
+      node.hidden=node.dataset.profileGroup!==group;
+    }
+  }
+  for(const [id,title,icon] of [
+    ['overview','Обзор','book'],['effects','Эффекты','electric'],
+    ['moons','Луны','moonstone'],['stats','Статистика','crown']
+  ]){
+    const choice=button(title,()=>{
+      group=id;
+      for(const b of nav.children)b.setAttribute('aria-pressed',String(b===choice));
+      render();
+      nav.closest('.panel-content').scrollTop=0;
+    });
+    const symbol=el('span','profile-icon');
+    symbol.dataset.icon=icon;
+    symbol.setAttribute('aria-hidden','true');
+    choice.prepend(symbol);
+    choice.setAttribute('aria-pressed',String(id===group));
+    nav.append(choice);
   }
   observe(content,render);render();
 }
@@ -35,7 +49,7 @@ function profile(){
 function inventory(){
   const mount=$('inventoryMount'),equipment=$('moonEquipmentMount');
   const controls=el('section','obs-tools');
-  controls.innerHTML='<div class="obs-nav"><button type="button" aria-pressed="true">Предметы</button><button type="button" aria-pressed="false">Экипировка</button></div><div class="obs-search"><input type="search" aria-label="Найти предмет или эффект" placeholder="Поиск по названию или эффекту"><select aria-label="Фильтр"><option value="">Все предметы</option><option value="free">Свободные</option><option value="equipped">Надетые</option><option value="locked">Под защитой</option><option value="keep">Для вознесения</option></select><select aria-label="Сортировка"><option value="level">По уровню</option><option value="type">По типу</option><option value="new">Новые</option><option value="">По порядку</option></select></div>';
+  controls.innerHTML='<div class="obs-nav"><button type="button" aria-pressed="true"><span class="profile-icon" data-icon="gift" aria-hidden="true"></span>Предметы</button><button type="button" aria-pressed="false"><span class="profile-icon" data-icon="sword" aria-hidden="true"></span>Экипировка</button></div><div class="obs-search"><input type="search" aria-label="Найти предмет, эффект или луну" placeholder="Предмет, эффект или луна"><select aria-label="Фильтр"><option value="">Все предметы</option><option value="free">Свободные</option><option value="equipped">Надетые</option><option value="locked">Под защитой</option><option value="keep">Для вознесения</option></select><select aria-label="Сортировка"><option value="moon">По лунам</option><option value="level">По уровню</option><option value="type">По типу</option><option value="new">Новые</option><option value="">По порядку</option></select></div>';
   mount.before(controls);
   const [query,filter,sort]=controls.querySelectorAll('input,select');
   const nav=controls.firstChild;
@@ -62,26 +76,35 @@ function inventory(){
     const item=items[chosen],info=host.querySelector('.moon-inventory-info'),details=host.querySelector('.moon-inventory-details');
     const count=el('p','obs-count');grid.before(count);
     const desc=it=>[ITEM_TYPES[it.type]?.name,...getItemProperties(it).map(formatItemProperty)].join(' ');
-    const labels=new Map(items.map(item=>[item,desc(item)]));
+    const labels=new Map(items.map(item=>{
+      const slot=slots.get(item.id);
+      return [item,desc(item)+(slot?' · '+MOON_TYPES[slot.moon].name:'')];
+    }));
     items.forEach((it,i)=>{
       const cell=cells[i],slot=slots.get(it.id);
       if(!cell)return;
       cell.dataset.rank=it.rarity;
       const status=active.includes(it)?'В бою':slot?'Надет':'';
       if(status)cell.append(el('span','obs-badge',status));
-      cell.title=labels.get(it)+(slot?' · '+MOON_TYPES[slot.moon].name:'');
+      cell.title=labels.get(it);
       cell.ariaLabel=cell.title;
     });
     updateGrid=()=>{
       const rows=sortBag(items,slots,filter.value,sort.value,query.value,it=>labels.get(it));
       count.textContent=items.length?(rows.length?'Показано '+rows.length+' из '+items.length:'Нет совпадений. Измени фильтр или запрос.'):'Купи предмет за 3 пыли в магазине или собери пыль трижды.';
       cells.forEach(c=>c.classList.add('obs-away'));
-      rows.forEach(({i},order)=>{cells[i].classList.remove('obs-away');cells[i].style.order=order});
+      // Match keyboard navigation to the visible order. Keep the original cells and item indices.
+      const visible=document.createDocumentFragment();
+      for(const {i} of rows){
+        cells[i].classList.remove('obs-away');
+        visible.append(cells[i]);
+      }
+      grid.append(visible);
     };
     updateGrid();
-    if(!item){info.classList.add('obs-away');host.querySelector('.moon-inventory-hint')?.classList.add('obs-away');return}
+    host.querySelector('.moon-inventory-hint')?.classList.add('obs-away');
+    if(!item){info.classList.add('obs-away');return}
     grid.before(info,details);
-    details.querySelector('strong')?.classList.add('obs-away');
     const slot=slots.get(item.id),winner=active.find(it=>it.type===item.type);
     const status=slot?MOON_TYPES[slot.moon].name+' · слот '+(slot.i+1)+(winner===item?' · в бою':state.activeMoons.includes(slot.moon)?' · перекрыт дубликатом':' · луна неактивна'):'В инвентаре';
     info.prepend(el('small','obs-count',status+' · №'+item.id));
@@ -105,8 +128,9 @@ function inventory(){
     }
     const where=el('div','obs-actions');
     const fits=[];
-    for(const [moon,row] of Object.entries(state.equipment||{})){
-      if(!state.ownedMoons.includes(moon)||moon==='clone')continue;
+    for(const moon of MOON_ORDER){
+      const row=state.equipment?.[moon];
+      if(!row||!state.ownedMoons.includes(moon)||moon==='clone')continue;
       row.forEach((s,i)=>{if(s.itemId==null&&s.level>=item.rarity)fits.push({moon,i})});
     }
     const best=slot||fits.find(s=>state.activeMoons.includes(s.moon))||fits[0];
@@ -118,25 +142,6 @@ function inventory(){
     info.append(where);
     if(reveal){reveal=false;info.scrollIntoView({block:'nearest'})}
   }
-  function dressEquipment(){
-    const note=equipment.querySelector('p');if(!note)return;
-    note.textContent='Работают предметы активных лун. Для каждого типа учитывается один предмет старшего уровня. При равенстве действует первый. Уровень слота должен быть не ниже уровня предмета.';
-    const ids=Object.keys(MOON_TYPES).filter(id=>id!=='clone');
-    equipment.querySelectorAll('.moon-equip-moon').forEach((block,i)=>{
-      const id=ids[i],active=state.activeMoons.includes(id);
-      block.dataset.owner=id;
-      if(!state.ownedMoons.includes(id)){block.classList.add('obs-away');return}
-      block.style.order=active?0:1;
-      if(active)block.querySelector('h4').append(el('small','obs-count',' · Активна'));
-      block.querySelectorAll('.moon-equip-slot').forEach((cell,j)=>{
-        const slot=state.equipment?.[id]?.[j];
-        if(slot?.level>=ITEM_MAX_LEVEL){
-          for(const b of cell.querySelectorAll('button'))if(b.textContent.startsWith('Улучшить'))b.remove();
-          cell.append(el('small','obs-count','Макс.'));
-        }
-      });
-    });
-  }
   observe(mount,decorate);
   let watched;
   function connect(){
@@ -145,8 +150,8 @@ function inventory(){
     watched=host;
     if(host)observe(host,decorate);
   }
-  observe(mount,connect);connect();observe(equipment,dressEquipment);
-  if(watched)decorate();dressEquipment();
+  observe(mount,connect);connect();
+  if(watched)decorate();
 }
 
 const skills=[
@@ -163,14 +168,12 @@ const skills=[
 ];
 
 function eclipse(){
-  const roster=$('moonShopItems'),details=$('moonDetails');
-  const tile=button('',()=>select(true));
-  tile.className='moon-tile eclipse-tile';
-  tile.innerHTML='<span class="moon-thumb" style="--eclipse-art:1;--orb:radial-gradient(circle,#100c24 54%,#ed823b 64%,#170e21 68%)"></span><span class="moon-tile-state"></span><span class="moon-tile-label">Затмение</span>';
-  tile.setAttribute('aria-controls','eclipseDetails');
-  const card=el('section','eclipse-card eclipse-battle');card.id='eclipseDetails';
-  roster.after(card);
-  const title=el('h3','','Затмение');
+  const card=$('eclipseDetails');
+  card.style.cssText=portraitStyle('eclipse');
+  card.innerHTML=moonCardHeader('eclipse', '');
+  const meta=card.querySelector('.moon-meta');
+  const actions=el('div','moon-shop-actions');
+  const mechanic=el('div','moon-shop-mechanic');
   const status=el('p',''),launch=button('Начать испытание',start);
   const aura=button('',()=>{enabled=!enabled;save();refresh()});
   const equip=button('',async()=>{
@@ -182,37 +185,19 @@ function eclipse(){
   const list=el('details','eclipse-skills'),summary=el('summary','','Все 10 уровней');
   list.append(summary);
   const rows=skills.map((skill,i)=>{const row=el('p','',(i+1)+' · '+skill);list.append(row);return row});
-  const stat=el('p','eclipse-stat');
-  const hint=el('p','eclipse-explain','Работает в активном слоте, пока ты или тарелки атакуете. Чем меньше осталось HP, тем слабее импульс. Последний удар за вами.');
-  card.append(title,stat,hint,launch,equip,status,note,list,aura);
+  const stat=el('div','moon-shop-mechanic-name');
+  const hint=el('div','moon-shop-mechanic-desc','Работает в активном слоте, пока ты или тарелки атакуете. Чем меньше осталось HP, тем слабее импульс. Последний удар за вами.');
+  actions.append(equip,launch,aura);
+  mechanic.append(stat,hint);
+  card.append(actions,status,note,mechanic,list);
   const dialog=el('dialog','eclipse-dialog');
   dialog.ariaLabel='Испытание Затмения';
   document.body.append(dialog);
-  let key='',index=0,cosmetic=0,enabled=false,active=false,owned=false,busy=false,selected=false;
+  let key='',index=0,cosmetic=0,enabled=false,active=false,owned=false,busy=false;
   let nextAttempt=0,inFlight=false,previousHit='',previousPulse=0;
   function save(){
     try{localStorage.setItem(key,JSON.stringify({index:cosmetic,enabled}))}catch{}
   }
-  function select(show){
-    selected=show;
-    syncRoster();
-    if(show)card.scrollIntoView({block:'nearest'});
-  }
-  function syncRoster(){
-    if(roster.querySelectorAll('[data-select-moon]').length===9&&!tile.isConnected)roster.append(tile);
-    const total=(state.ownedMoons?.length||0)+' / 10';
-    if($('moonOwnedCount').textContent!==total)$('moonOwnedCount').textContent=total;
-    tile.setAttribute('aria-pressed',String(selected));
-    if(selected)for(const b of roster.querySelectorAll('[data-select-moon][aria-pressed=true]'))b.setAttribute('aria-pressed','false');
-    card.hidden=!selected;details.classList.toggle('obs-away',selected);
-  }
-  roster.addEventListener('click',event=>{if(event.target.closest('[data-select-moon]'))select(false)},true);
-  observe(roster,syncRoster,{attributes:true,attributeFilter:['data-key'],childList:true});
-  function profileCount(){
-    const count=$('profileContent').querySelector('.owned-moons-grid')?.parentElement.querySelector('.block-counter');
-    if(count)count.textContent=state.ownedMoons.length+'/10';
-  }
-  observe($('profileContent'),profileCount);
   const cloneFields=$('cloneTargetFields');
   if(cloneFields)observe(cloneFields,()=>{
     cloneFields.querySelectorAll('option[value="eclipse"]').forEach(option=>option.remove());
@@ -221,7 +206,7 @@ function eclipse(){
     const next=state.user?.id?'eclipse-v1:'+state.user.id:'';
     if(key!==next){
       dialog.close();key=next;cosmetic=0;enabled=false;busy=false;note.textContent='';
-      selected=state.activeMoon==='eclipse';previousPulse=0;previousHit='';nextAttempt=0;
+      previousPulse=0;previousHit='';nextAttempt=0;
       try{
         const data=JSON.parse(localStorage.getItem(key)||'{}');
         if(Number.isInteger(data.index)&&data.index>=0&&data.index<=10)cosmetic=data.index;
@@ -235,25 +220,20 @@ function eclipse(){
     const done=index===thresholds.length;
     const ready=!done&&canEnter(state,index),recover=index>0&&!owned;
     const pct=[12,12,16,20,20,20,20,24,28,28,34][index];
-    title.textContent='Затмение · '+(index?'Ур. '+index:'Эйра');
-    stat.textContent=(active?'В бою · ':'')+pct+'% текущего HP'+(index>=4?' · боссы '+(pct+6)+'%':'')+' · раз в '+(index>=9?4:index>=5?5:6)+' с';
+    meta.textContent=RARITY_CONFIG.mythic.name+' · '+(index?'Ур. '+index+' / '+thresholds.length:'Испытание · ур. 300');
+    equip.className=active?'btn-moon-active':'btn-moon-activate';
+    launch.className='btn-moon-upgrade '+(ready?'can-afford':'cannot-afford');
+    stat.textContent='Поглощение · '+pct+'% текущего HP'+(index>=4?' · боссы '+(pct+6)+'%':'')+' · раз в '+(index>=9?4:index>=5?5:6)+' с';
     const unlock=recover?300:thresholds[index];
     status.textContent=recover?'Фазы сохранены. Верни луну после покупки Клона на 300-м уровне забега.':done?'Все фазы пройдены.':(ready?'Реши головоломку':('Нужны Клон и уровень '+unlock+' в этом забеге'))+' → '+(index?'Ур. '+(index+1)+' · '+skills[index]:'открытие Затмения')+(cosmetic>index?' Корона сохранена.':'');
     launch.textContent=index?'Улучшить · фаза '+(index+1):'Открыть · фаза 1';
     launch.disabled=busy||!ready;launch.hidden=done||recover;aura.hidden=!cosmetic;
     equip.hidden=!index;equip.disabled=busy||(recover&&!canEnter(state,0))||(active&&state.activeMoons.length===1);
     const full=state.activeMoons.length>=state.maxSlots;
-    equip.textContent=recover?'Вернуть в коллекцию':active?'Снять':full?'Заменить · '+MOON_TYPES[state.activeMoons[0]]?.name:'Активировать';
+    equip.textContent=recover?'Вернуть в коллекцию':active?'✓ Активна · снять':full?'Заменить · '+MOON_TYPES[state.activeMoons[0]]?.name:'Активировать';
     aura.textContent=enabled?'Снять корону':'Надеть корону';
     rows.forEach((row,i)=>row.classList.toggle('learned',i<index));
     $('moonInner').dataset.corona=enabled?String(cosmetic===10?5:Math.floor(cosmetic/3)+1):'';
-    tile.classList.toggle('is-active',active);tile.classList.toggle('is-locked',!owned&&!canEnter(state,0));
-    tile.querySelector('.moon-tile-state').textContent=owned?(active?'✓ ':'')+index:canEnter(state,0)?'✦':'🔒';
-    tile.ariaLabel='Затмение · '+(owned?'уровень '+index:'открыть на 300 уровне');
-    if(state.activeMoon==='eclipse'&&!roster.dataset.selected){
-      roster.dataset.owner=state.user.id;roster.dataset.selected='normal';selected=true;
-    }
-    syncRoster();profileCount();
   }
   async function command(op,moves=[]){
     const auto=op==='pulse';
@@ -347,8 +327,6 @@ function eclipse(){
 }
 
 export function initObservatory(){
-  if($('obs-style'))return;
-  const css=document.createElement('link');css.id='obs-style';css.rel='stylesheet';
-  css.href=new URL('../../../css/observatory.css?v=orbit2',import.meta.url);document.head.append(css);
+  if ($('profileTabContent').querySelector('.obs-nav')) return;
   profile();inventory();eclipse();
 }

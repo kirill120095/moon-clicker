@@ -23,11 +23,13 @@
   <link rel="stylesheet" href="css/responsive.css?v=9">
   <link rel="stylesheet" href="css/toast.css?v=9">
   <link rel="stylesheet" href="css/neon.css?v=inventory-expansion-1">
-  <link rel="stylesheet" href="css/moon-portraits.css?v=solstice-1">
+  <link rel="stylesheet" href="css/moon-portraits.css?v=frost-1">
   <link rel="stylesheet" href="css/recovery.css?v=manual-2">
   <link rel="stylesheet" href="css/appearance.css?v=solstice-1">
   <link rel="stylesheet" href="css/celestial.css?v=solstice-1">
   <link rel="stylesheet" href="css/saucers.css?v=solstice-1">
+  <link rel="stylesheet" href="css/observatory.css?v=frost-1">
+  <link rel="stylesheet" href="css/profile.css?v=frost-1">
 </head>
 <body>
   <!-- ЗВЁЗДНОЕ НЕБО -->
@@ -165,17 +167,18 @@
       <div class="panel-content panel-scrollable">
         <div id="profileTabContent" class="tab-content active">
           <div id="profileContent" class="profile-content"></div>
-          <section id="profilePrestige" class="profile-prestige prestige-stats"></section>
+          <section id="profilePrestige" class="profile-prestige prestige-stats" data-profile-group="stats"></section>
         </div>
         
         <div id="inventoryTabContent" class="tab-content"><div id="inventoryMount"></div><div id="moonEquipmentMount"></div></div>
         <div id="leadersTabContent" class="tab-content">
+          <h3 class="rank-heading"><span class="profile-icon" data-icon="crown" aria-hidden="true"></span>Рейтинг игроков</h3>
           <div id="leadersList" class="leaders-list"></div>
         </div>
         
         <div id="settingsTabContent" class="tab-content">
           <section class="appearance" id="appearance">
-            <h3>Оформление</h3>
+            <h3><span class="profile-icon" data-icon="starlight" aria-hidden="true"></span>Оформление</h3>
             <div class="season-grid" role="group" aria-label="Тема игры">
               <button type="button" data-look="orbit">Ночная орбита</button>
               <button type="button" data-look="winter">Новый год</button>
@@ -198,14 +201,14 @@
               <div id="saucerChoices" role="group" aria-label="Облик тарелок"></div>
             </details>
           </section>
-          <section class="sound-settings"><h3>Звук и производительность</h3><label class="sound-row"><span>Музыка</span><input type="range" min="0" max="100" step="1" data-audio-volume="music" aria-label="Громкость музыки"><output data-audio-output="music">14%</output></label>
+          <section class="sound-settings"><h3><span class="profile-icon" data-icon="electric" aria-hidden="true"></span>Звук и производительность</h3><label class="sound-row"><span>Музыка</span><input type="range" min="0" max="100" step="1" data-audio-volume="music" aria-label="Громкость музыки"><output data-audio-output="music">14%</output></label>
 <label class="sound-row"><span>Эффекты</span><input type="range" min="0" max="100" step="1" data-audio-volume="effects" aria-label="Громкость эффектов"><output data-audio-output="effects">45%</output></label>
 <label class="sound-check"><input type="checkbox" data-audio-mute> Выключить весь звук</label>
           <label class="sound-check">Производительность <select id="performanceMode"><option value="auto">Автоматически</option><option value="low">Слабое устройство</option><option value="full">Полные эффекты</option></select></label>
           <label class="sound-check"><input type="checkbox" id="reduceEffects"> Уменьшить анимацию</label>
           <p id="radioNowPlaying" class="radio-now-playing">Космический фон</p>
 <section id="radioModePanel" class="radio-studio-card" aria-label="Выбор радио">
- <h3>📻 Космическое радио</h3>
+ <h3><span class="profile-icon" data-icon="orbit" aria-hidden="true"></span>Космическое радио</h3>
  <label for="radioMode">Источник музыки</label>
  <select id="radioMode"><option value="own">Наше радио · общий эфир</option><option value="internet">Интернет-радиостанции · личное прослушивание</option></select>
  <div id="internetRadioPanel" hidden>
@@ -230,9 +233,9 @@
  </div><details class="radio-studio-card" open><summary>Загрузка и библиотека треков</summary><label for="radioFile">Добавить аудиофайлы · до 20 МБ каждый</label><input id="radioFile" type="file" accept="audio/*" multiple><button id="radioUpload" class="btn-action">Загрузить и добавить</button>
  <label for="radioTracks">Библиотека · можно выбрать несколько треков</label><select id="radioTracks" multiple size="5"></select><button id="radioAddTracks" class="btn-action">Добавить выбранные треки</button>
  </details><p id="radioStatus" role="status" aria-live="polite"></p></section>
-          <section id="gameMonitorSettings" class="game-monitor hidden"><h3>Мониторинг игры</h3><p>Серверные ошибки всех игроков и события этого устройства. Локальный журнал очищается в начале каждого часа.</p><button id="refreshGameMonitor" type="button" class="btn-action">Обновить журнал</button><button id="downloadLocalMonitor" type="button" class="btn-action">Скачать локальный журнал (.log)</button><button id="clearLocalMonitor" type="button" class="btn-action">Очистить локальный журнал</button><h4>Сервер · последние события</h4><pre id="serverGameMonitor"></pre><h4>Это устройство</h4><pre id="localGameMonitor"></pre></section>
+          <section id="gameMonitorSettings" class="game-monitor hidden"><h3><span class="profile-icon" data-icon="clock" aria-hidden="true"></span>Мониторинг игры</h3><p>Серверные ошибки всех игроков и события этого устройства. Локальный журнал очищается в начале каждого часа.</p><button id="refreshGameMonitor" type="button" class="btn-action">Обновить журнал</button><button id="downloadLocalMonitor" type="button" class="btn-action">Скачать локальный журнал (.log)</button><button id="clearLocalMonitor" type="button" class="btn-action">Очистить локальный журнал</button><h4>Сервер · последние события</h4><pre id="serverGameMonitor"></pre><h4>Это устройство</h4><pre id="localGameMonitor"></pre></section>
 <section id="gameAdminSettings" class="game-admin-settings hidden">
- <h3>Управление игрой</h3><p>Полный сброс игрового прогресса у всех игроков. Аккаунты и данные входа сохраняются.</p>
+ <h3><span class="profile-icon" data-icon="crown" aria-hidden="true"></span>Управление игрой</h3><p>Полный сброс игрового прогресса у всех игроков. Аккаунты и данные входа сохраняются.</p>
  <button id="resetAllProgressBtn" type="button" class="btn-action reset-all-button">⚠ Сбросить прогресс всех аккаунтов</button>
  <section class="recovery-settings" aria-labelledby="adminRecoveryTitle">
  <h4 id="adminRecoveryTitle">🔐 Управление аккаунтами</h4>
@@ -258,11 +261,11 @@
  </section>
  <p class="settings-note">Настройки сохраняются на этом устройстве. Музыка останавливается в скрытой вкладке.</p></section>
           <section class="profile-account-actions" aria-label="Управление аккаунтом">
-            <h3 class="profile-account-heading">⚙️ Управление аккаунтом</h3>
+            <h3 class="profile-account-heading"><span class="profile-icon" data-icon="book" aria-hidden="true"></span>Управление аккаунтом</h3>
             
             <div class="profile-actions">
-              <button id="logoutBtn" type="button" class="btn-action btn-logout">🚪 Выйти из аккаунта</button>
-              <button id="resetBtn" type="button" class="btn-action btn-reset">♻️ Сбросить прогресс</button>
+              <button id="logoutBtn" type="button" class="btn-action btn-logout">Выйти из аккаунта</button>
+              <button id="resetBtn" type="button" class="btn-action btn-reset">Сбросить прогресс</button>
             </div>
           </section>
         </div>   </div>
@@ -353,7 +356,10 @@
           <div class="shop-section">
             <h3 class="moon-roster-title">Коллекция лун <span id="moonOwnedCount"></span></h3>
             <div id="moonShopItems" class="moon-roster" role="group" aria-label="Выберите луну для просмотра"></div>
-            <div id="moonDetails"></div>
+            <div id="moonDetails">
+              <div id="moonStandardDetails"></div>
+              <article id="eclipseDetails" class="moon-shop-card rarity-mythic" hidden></article>
+            </div>
           </div>
           <section id="cloneControls" class="clone-controls hidden"><h3>Оригиналы Клона</h3><p>Выберите активные луны. Клон повторяет их способности и уровень. При смене связи накопленные эффекты сохраняются.</p><div id="cloneTargetFields"></div><button id="applyCloneTargets" class="btn-action">Применить связь</button><p id="cloneSummary"></p></section>
           
@@ -479,7 +485,7 @@
     "./src/core/config.js": "./src/core/config.js?v=online-presence-9",
     "./src/core/constants.js": "./src/core/constants.js?v=inventory-expansion-1",
     "./src/core/state.js": "./src/core/state.js?v=online-presence-9",
-    "./src/index.js": "./src/index.js?v=roulette-cache-repair-5",
+    "./src/index.js": "./src/index.js?v=frost-1",
     "./src/modules/auth/auth.js": "./src/modules/auth/auth.js?v=manual-recovery-3",
     "./src/modules/auth/validation.js": "./src/modules/auth/validation.js?v=season2-neon-1",
     "./src/modules/game/combat.js": "./src/modules/game/combat.js?v=season2-neon-1",
@@ -496,21 +502,23 @@
     "./src/modules/ui/wheel.js": "./src/modules/ui/wheel.js?v=syntax-repair-20261108-4",
     "./src/modules/ui/admin.js": "./src/modules/ui/admin.js?v=manual-recovery-2",
     "./src/modules/ui/animations.js": "./src/modules/ui/animations.js?v=damage-fade-1",
-    "./src/modules/ui/events.js": "./src/modules/ui/events.js?v=solstice-1",
-    "./src/modules/ui/renderer.js": "./src/modules/ui/renderer.js?v=solstice-1",
-    "./src/modules/ui/moon-portraits.js": "./src/modules/ui/moon-portraits.js?v=solstice-1",
-    "./src/modules/ui/appearance.js": "./src/modules/ui/appearance.js?v=solstice-1",
+    "./src/modules/ui/events.js": "./src/modules/ui/events.js?v=frost-1",
+    "./src/modules/ui/renderer.js": "./src/modules/ui/renderer.js?v=frost-1",
+    "./src/modules/ui/observatory.js": "./src/modules/ui/observatory.js?v=frost-1",
+    "./src/modules/ui/eclipse.js": "./src/modules/ui/eclipse.js?v=frost-1",
+    "./src/modules/ui/moon-portraits.js": "./src/modules/ui/moon-portraits.js?v=frost-1",
+    "./src/modules/ui/appearance.js": "./src/modules/ui/appearance.js?v=frost-1",
     "./src/modules/ui/celestial.js": "./src/modules/ui/celestial.js?v=solstice-1",
     "./src/modules/ui/saucers.js": "./src/modules/ui/saucers.js?v=solstice-1",
     "./src/utils/numbers.js": "./src/utils/numbers.js?v=online-presence-9",
     "./src/utils/performance.js": "./src/utils/performance.js?v=season2-neon-1",
     "./src/utils/security.js": "./src/utils/security.js?v=season2-neon-1",
-    "./src/modules/game/secure-game.js": "./src/modules/game/secure-game.js?v=inventory-expansion-1",
+    "./src/modules/game/secure-game.js": "./src/modules/game/secure-game.js?v=frost-1",
     "./src/modules/ui/radio.js": "./src/modules/ui/radio.js?v=internet-radio-29",
     "./src/modules/ui/audio.js": "./src/modules/ui/audio.js?v=hide-ufo-1"
   }
 }
   </script>
-  <script type="module" src="src/index.js?v=roulette-cache-repair-5"></script>
+  <script type="module" src="src/index.js?v=frost-1"></script>
 </body>
 </html>

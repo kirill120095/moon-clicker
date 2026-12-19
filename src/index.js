@@ -158,9 +158,6 @@ async function init() {
     // Load the server-authoritative controller before enabling gameplay.
     await safeImport('./modules/game/secure-game.js', 'Secure game');
     initEvents();
-    import('./modules/ui/observatory.js?v=orbit2').then(m => m.initObservatory())
-      .catch(error => console.error('Ошибка загрузки обсерватории', error));
-
     // Создаём звёзды
     createStars(300);
     window.addEventListener('moon-performance-change',()=>createStars(300));

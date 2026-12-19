@@ -8,10 +8,11 @@ const root = path.join(__dirname, '..');
 const art = import('../src/modules/ui/moon-portraits.js');
 const rules = import('../src/core/constants.js');
 
-test('each moon has one unique atlas tile and a bounded transparent WebP', async () => {
+test('the first nine portraits share an atlas and Eclipse uses separate art', async () => {
   const { MOON_ORDER } = await rules;
   const { PORTRAITS } = await art;
-  assert.deepEqual(Object.keys(PORTRAITS).sort(), [...MOON_ORDER].sort());
+  assert.deepEqual(Object.keys(PORTRAITS), [...MOON_ORDER, 'eclipse']);
+  assert.equal(PORTRAITS.eclipse.tile, undefined);
   assert.deepEqual(MOON_ORDER.map(id => PORTRAITS[id].tile).sort(), MOON_ORDER.map((_, i) => i));
   for (const id of [...MOON_ORDER, 'thumbs']) {
     const bytes = fs.readFileSync(path.join(root, 'assets/moons', id + '.webp'));
@@ -27,9 +28,9 @@ test('each moon has one unique atlas tile and a bounded transparent WebP', async
 });
 
 test('classic and beach art have independent transparent HD and lightweight variants', async () => {
-  const { MOON_ORDER } = await rules;
+  const { COLLECTION_ORDER } = await art;
   const ids = new Set();
-  for (const id of MOON_ORDER) {
+  for (const id of COLLECTION_ORDER) {
     for (const folder of ['', 'hd', 'swim', 'swim-small']) {
       const file = path.join(root, 'assets/moons', folder, id + '.webp');
       const bytes = fs.readFileSync(file);
@@ -38,11 +39,13 @@ test('classic and beach art have independent transparent HD and lightweight vari
       assert.ok(bytes[20] & 16, file);
       assert.ok(bytes.length <= (hd ? 480 : 128) * 1024, file);
       const size = [bytes.readUIntLE(24, 3) + 1, bytes.readUIntLE(27, 3) + 1];
-      assert.deepEqual(size, hd ? [864, 1024] : [456, 512], file);
+      const originalEclipse = id === 'eclipse' && folder.startsWith('swim');
+      const dimensions = originalEclipse ? (hd ? [768, 960] : [352, 440]) : (hd ? [864, 1024] : [456, 512]);
+      assert.deepEqual(size, dimensions, file);
       ids.add(require('node:crypto').createHash('sha256').update(bytes).digest('hex'));
     }
   }
-  assert.equal(ids.size, 4 * MOON_ORDER.length);
+  assert.equal(ids.size, 4 * COLLECTION_ORDER.length);
   const atlas = fs.readFileSync(path.join(root, 'assets/moons/portraits-hd.webp'));
   assert.equal(atlas.readUIntLE(24, 3) + 1, 3 * 384);
   assert.equal(atlas.readUIntLE(27, 3) + 1, 3 * 384);

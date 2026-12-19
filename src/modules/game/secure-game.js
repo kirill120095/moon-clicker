@@ -3,9 +3,10 @@ import { fortuneWheel } from '../ui/moon-wheel-v2.js';
 import { gameAdmin } from '../ui/admin.js';
 import { gameEngine } from './game.js';
 import { appState, state } from '../../core/state.js';
-import { CONSTANTS,MOON_TYPES,QUESTS,ACHIEVEMENTS,getBaseDamage,getPrestigeSummary } from '../../core/constants.js';
+import { CONSTANTS,MOON_TYPES,MOON_ORDER,QUESTS,ACHIEVEMENTS,getBaseDamage,getPrestigeSummary } from '../../core/constants.js';
 import { ITEM_TYPES,ITEM_SHOP_COST,ITEM_MAX_LEVEL,getItemProperties,formatItemProperty,getItemSalvageDust,getEquippedItems,getInventoryUpgrade } from '../../core/constants.js';
 import { db } from '../network/supabase.js';
+import { portraitStyle } from '../ui/moon-portraits.js';
 import { animations } from '../ui/animations.js';
 import { audio } from '../ui/audio.js';
 import { radio } from '../ui/radio.js';
@@ -285,7 +286,7 @@ let inventoryKey=null;
 gameEngine.refreshInventory=()=>{
  const tab=document.getElementById('inventoryTabContent');
  if(!active||!tab?.classList.contains('active')||document.getElementById('profilePanel')?.classList.contains('hidden'))return;
- const key=JSON.stringify([state.inventory,state.equipment,state.ownedMoons,state.lunarLuck?.dust]);
+ const key=JSON.stringify([state.inventory,state.equipment,state.ownedMoons,state.activeMoons,state.lunarLuck?.dust]);
  if(key===inventoryKey)return;
  inventoryKey=key;
  renderItemInventory();
@@ -310,19 +311,26 @@ function resetInventory(){
 function renderMoonEquipment(){
  const host=document.getElementById('moonEquipmentMount');if(!host)return;
  host.replaceChildren();
- const heading=document.createElement('h3');heading.textContent='🌙 Экипировка лун';host.append(heading);
- const note=document.createElement('p');note.textContent='Выбери открытый слот, затем перетащи предмет из инвентаря справа или нажми на него. Улучшения сохраняются навсегда.';host.append(note);
+ const heading=document.createElement('h3');heading.textContent='Экипировка лун';host.append(heading);
+ const note=document.createElement('p');note.textContent='В бою работают предметы активных лун. Для каждого типа учитывается самый высокий уровень, при равенстве — первый предмет. Уровень слота должен быть не ниже уровня предмета.';host.append(note);
  const moons=document.createElement('div');moons.className='moon-equip-moons';host.append(moons);
  const equipped=new Set(Object.values(state.equipment||{}).flat().map(x=>x.itemId).filter(x=>x!=null));
  const items=state.inventory?.items||[],itemsById=new Map(items.map(item=>[item.id,item]));
  const ownedMoons=state.ownedMoons||[];
  const validSelection=chosenEquipSlot&&ownedMoons.includes(chosenEquipSlot.moonId)&&state.equipment?.[chosenEquipSlot.moonId]?.[chosenEquipSlot.slotIndex]?.level;
  if(chosenEquipSlot&&!validSelection)chosenEquipSlot=null;
- for(const [moonOrder,[moonId,moon]] of Object.entries(MOON_TYPES).entries()){
-  if(moonId==='clone')continue;
-  const owned=ownedMoons.includes(moonId);
-  const block=document.createElement('section');block.className='moon-equip-moon';moons.append(block);
-  const label=document.createElement('h4');label.textContent=(moon.emoji||'🌙')+' '+moon.name+(owned?'':' 🔒');block.append(label);
+ // Server prices use declaration order (fire before electric), independently of display order.
+ const priceOrder=Object.keys(MOON_TYPES);
+ for(const moonId of MOON_ORDER){
+  if(moonId==='clone'||!ownedMoons.includes(moonId))continue;
+  const moon=MOON_TYPES[moonId],moonOrder=priceOrder.indexOf(moonId);
+  const block=document.createElement('section');block.className='moon-equip-moon';block.dataset.owner=moonId;moons.append(block);
+  const label=document.createElement('h4');label.textContent=moon.name;block.append(label);
+  const portrait=document.createElement('span');portrait.className='moon-thumb';portrait.style.cssText=portraitStyle(moonId);
+  portrait.setAttribute('aria-hidden','true');label.prepend(portrait);
+  if(state.activeMoons.includes(moonId)){
+   const active=document.createElement('small');active.className='obs-count';active.textContent='В бою';label.append(active);
+  }
   const row=document.createElement('div');row.className='moon-equip-slots';block.append(row);
   for(let i=0;i<3;i++){
    const slot=state.equipment?.[moonId]?.[i]||{level:0,itemId:null};
@@ -330,26 +338,27 @@ function renderMoonEquipment(){
    const cell=document.createElement('div');cell.className='moon-equip-slot';row.append(cell);
    const selected=chosenEquipSlot?.moonId===moonId&&chosenEquipSlot?.slotIndex===i;
    cell.classList.toggle('is-selected',selected);
-   const caption=document.createElement('strong');caption.textContent='Слот '+(i+1)+' · '+(slot.level?'ур. '+slot.level:'закрыт');cell.append(caption);
-   const content=document.createElement('p');content.textContent=item?(ITEM_ICONS[item.type]||'💠')+' '+(ITEM_NAMES[item.type]||item.type)+' +'+item.rarity:slot.level?'◇ Пусто':'🔒';cell.append(content);
-   const btn=(label,action,payload,disabled=false)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.disabled=disabled||!owned;b.onclick=e=>{e.stopPropagation();command(action,{moonId,slotIndex:i,...payload}).catch(()=>{});};cell.append(b);};
+   const caption=document.createElement('strong');caption.textContent='Слот '+(i+1)+(slot.level?' · ур. '+slot.level:'');cell.append(caption);
+   const content=document.createElement('p');cell.append(content);
+   if(item)content.append(itemIcon(item.type),(ITEM_NAMES[item.type]||item.type)+' +'+item.rarity);
+   else content.textContent=slot.level?'Пусто':'Закрыт';
+   const btn=(label,action,payload,disabled=false)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.disabled=disabled;b.onclick=e=>{e.stopPropagation();command(action,{moonId,slotIndex:i,...payload}).catch(()=>{});};cell.append(b);};
    if(!slot.level){const cost=Math.ceil([5,15,35][i]*Math.pow(1.5,moonOrder));btn('Открыть · '+cost+' ✧','unlockEquipSlot',{},(state.lunarLuck?.dust||0)<cost);}
    else{
-    if(owned){
-     if(!item){
-      const choose=document.createElement('button');
-      choose.type='button';choose.className='moon-equip-choose';choose.textContent=selected?'Инвентарь открыт':'Выбрать предмет';
-      choose.setAttribute('aria-expanded',String(selected));choose.setAttribute('aria-label','Выбрать предмет для слота '+(i+1)+' луны '+moon.name);
-      choose.onclick=()=>{chosenEquipSlot={moonId,slotIndex:i};renderMoonEquipment();document.getElementById('moonEquipFloatingInventory')?.querySelector('button')?.focus();};
-      cell.append(choose);
-     }
-     cell.ondragover=e=>{if(!item){e.preventDefault();cell.classList.add('drag-over');}};
-     cell.ondragleave=()=>cell.classList.remove('drag-over');
-     cell.ondrop=e=>{e.preventDefault();cell.classList.remove('drag-over');if(item)return;const id=Number(e.dataTransfer.getData('text/plain'));if(id)command('equipItem',{moonId,slotIndex:i,id}).catch(()=>{});};
+    if(!item){
+     const choose=document.createElement('button');
+     choose.type='button';choose.className='moon-equip-choose';choose.textContent=selected?'Инвентарь открыт':'Выбрать предмет';
+     choose.setAttribute('aria-expanded',String(selected));choose.setAttribute('aria-label','Выбрать предмет для слота '+(i+1)+' луны '+moon.name);
+     choose.onclick=()=>{chosenEquipSlot={moonId,slotIndex:i};renderMoonEquipment();document.getElementById('moonEquipFloatingInventory')?.querySelector('button')?.focus();};
+     cell.append(choose);
     }
+    cell.ondragover=e=>{if(!item){e.preventDefault();cell.classList.add('drag-over');}};
+    cell.ondragleave=()=>cell.classList.remove('drag-over');
+    cell.ondrop=e=>{e.preventDefault();cell.classList.remove('drag-over');if(item)return;const id=Number(e.dataTransfer.getData('text/plain'));if(id)command('equipItem',{moonId,slotIndex:i,id}).catch(()=>{});};
     const cost=Math.ceil(15*Math.pow(2.5,slot.level-1)*Math.pow(1.8,moonOrder));
     if(item)btn('Снять','unequipItem',{});
-    if(slot.level<30)btn('Улучшить · '+cost+' ✧','upgradeEquipSlot',{},(state.lunarLuck?.dust||0)<cost);
+    if(slot.level<ITEM_MAX_LEVEL)btn('Улучшить · '+cost+' ✧','upgradeEquipSlot',{},(state.lunarLuck?.dust||0)<cost);
+    else {const max=document.createElement('small');max.className='obs-count';max.textContent='Макс.';cell.append(max);}
    }
   }
  }
@@ -358,7 +367,7 @@ function renderMoonEquipment(){
  if(!panel){panel=document.createElement('aside');panel.id='moonEquipFloatingInventory';panel.className='moon-equip-floating';panel.setAttribute('aria-label','Лунный инвентарь');document.body.append(panel);}
  panel.replaceChildren();
  const titleBar=document.createElement('div');titleBar.className='moon-equip-floating-title';panel.append(titleBar);
- const title=document.createElement('h3');title.textContent='🌙 Лунный инвентарь';titleBar.append(title);
+ const title=document.createElement('h3');title.textContent='Лунный инвентарь';titleBar.append(title);
  const close=document.createElement('button');close.type='button';close.textContent='✕';close.setAttribute('aria-label','Закрыть инвентарь');
  close.onclick=()=>{
   const index=Array.from(host.querySelectorAll('.moon-equip-choose')).findIndex(button=>button.getAttribute('aria-expanded')==='true');
@@ -377,7 +386,7 @@ function renderMoonEquipment(){
   if(!item){tile.disabled=true;tile.classList.add('empty');tile.textContent='+';continue;}
   const available=!equipped.has(item.id);
   const fits=available&&target?.level>=item.rarity&&target?.itemId==null;
-  tile.textContent=(ITEM_ICONS[item.type]||'💠')+' +'+item.rarity;
+  tile.append(itemIcon(item.type),' +'+item.rarity);
   tile.title=(ITEM_NAMES[item.type]||item.type)+' · редкость '+item.rarity+(available?'':' · уже установлен');
   tile.disabled=!fits;tile.draggable=!!fits;
   tile.ondragstart=e=>{if(fits)e.dataTransfer.setData('text/plain',String(item.id));};
@@ -385,7 +394,14 @@ function renderMoonEquipment(){
  }
 
 }
-const ITEM_ICONS=Object.fromEntries(Object.entries(ITEM_TYPES).map(([id,item])=>[id,item.icon]));
+function itemIcon(type,starred=false){
+ const icon=document.createElement('span');
+ icon.className='profile-icon moon-slot-icon';
+ icon.dataset.icon=type;
+ icon.setAttribute('aria-hidden','true');
+ if(starred)icon.classList.add('starred');
+ return icon;
+}
 function renderItemInventory(){
  const tab=document.getElementById('inventoryMount');if(!tab)return;
  let host=document.getElementById('moonInventory');
@@ -394,13 +410,14 @@ function renderItemInventory(){
  const kept=items.filter(i=>i.keep).length;
  if(!items.some(i=>i.id===selectedInventoryItemId))selectedInventoryItemId=null;
  host.replaceChildren();
- const title=document.createElement('h3');title.textContent='🌙 Лунный инвентарь';host.append(title);
- const status=document.createElement('p');status.className='moon-inventory-status';status.textContent=items.length+' / '+inv.capacity+' слотов занято · Сохранение: '+kept+' / '+inv.keepLimit;host.append(status);
+ const title=document.createElement('h3');title.textContent='Лунный инвентарь';host.append(title);
+ const status=document.createElement('p');status.className='moon-inventory-status';status.textContent='Занято '+items.length+' из '+inv.capacity+' · Для вознесения '+kept+' из '+inv.keepLimit;host.append(status);
+ const capacity=document.createElement('progress');capacity.max=inv.capacity;capacity.value=items.length;capacity.setAttribute('aria-label','Занято слотов');host.append(capacity);
  const selected=items.find(i=>i.id===selectedInventoryItemId);
  const info=document.createElement('section');info.className='moon-inventory-info';host.append(info);
  if(selected){
   const itemName=(ITEM_NAMES[selected.type]||selected.type);
-  const heading=document.createElement('h4');heading.textContent=(ITEM_ICONS[selected.type]||'💠')+' '+itemName+' · редкость '+selected.rarity;info.append(heading);
+  const heading=document.createElement('h4');heading.append(itemIcon(selected.type),itemName+' · ур. '+selected.rarity);info.append(heading);
   for(const property of getItemProperties(selected)){
    const effect=document.createElement('p');effect.className='moon-inventory-effect';
    effect.classList.toggle('item-penalty',property.value<0);
@@ -416,7 +433,7 @@ function renderItemInventory(){
   const item=items[index];
   const slot=document.createElement('button');slot.type='button';slot.className='moon-inventory-slot'+(item?' occupied':' empty')+(item?.id===selectedInventoryItemId?' selected':'');
   if(item){
-   const icon=document.createElement('span');icon.className='moon-slot-icon';icon.textContent=(ITEM_ICONS[item.type]||'💠')+(item.mods?.some(mod=>mod.star)?' ★':'');slot.append(icon);
+   slot.append(itemIcon(item.type,item.mods?.some(mod=>mod.star)));
    const level=document.createElement('span');level.className='moon-slot-rarity';level.textContent='+'+item.rarity;slot.append(level);
    if(item.locked){const lock=document.createElement('span');lock.className='moon-slot-lock';lock.textContent='🔒';slot.append(lock);}
    if(item.keep){const keep=document.createElement('span');keep.className='moon-slot-keep';keep.textContent='★';slot.append(keep);}
@@ -429,7 +446,6 @@ function renderItemInventory(){
  }
  if(!selected){const hint=document.createElement('p');hint.className='moon-inventory-hint';hint.textContent=items.length?'Нажми на предмет, чтобы открыть действия.':'Пусто. Предмет выдаётся за каждый третий сбор Лунной пыли.';host.append(hint);return;}
  const details=document.createElement('section');details.className='moon-inventory-details';host.append(details);
- const name=document.createElement('strong');name.textContent=(ITEM_ICONS[selected.type]||'💠')+' '+(ITEM_NAMES[selected.type]||selected.type)+' · редкость '+selected.rarity;details.append(name);
  const buttons=document.createElement('div');buttons.className='moon-inventory-actions';details.append(buttons);
  const act=(action,payload)=>command(action,payload).catch(()=>{});
  function add(label,action,payload,disabled=false){const b=document.createElement('button');b.type='button';b.textContent=label;b.disabled=disabled;b.onclick=()=>act(action,payload);buttons.append(b);}

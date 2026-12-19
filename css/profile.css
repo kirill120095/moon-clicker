@@ -1,0 +1,430 @@
+/* One small transparent sprite sheet for the whole panel and the slot picker. */
+.profile-icon, #moonInventory > h3::before, #moonEquipmentMount > h3::before {
+  display:inline-block;
+  flex:none;
+  width:var(--size,28px);
+  height:var(--size,28px);
+  vertical-align:middle;
+  background:url("../assets/profile-icons.webp") var(--glyph,0 0) / 400% 400% no-repeat;
+  pointer-events:none;
+}
+[data-icon=sword]     { --glyph:0 0 }
+[data-icon=burst]     { --glyph:33.333% 0 }
+[data-icon=target]    { --glyph:66.667% 0 }
+[data-icon=electric]  { --glyph:100% 0 }
+[data-icon=gem]       { --glyph:0 33.333% }
+[data-icon=clock]     { --glyph:33.333% 33.333% }
+[data-icon=pointer]   { --glyph:66.667% 33.333% }
+[data-icon=crown]     { --glyph:100% 33.333% }
+[data-icon=moonstone] { --glyph:0 66.667% }
+[data-icon=orbit]     { --glyph:33.333% 66.667% }
+[data-icon=comet]     { --glyph:66.667% 66.667% }
+[data-icon=starlight] { --glyph:100% 66.667% }
+[data-icon=eclipse]   { --glyph:0 100% }
+[data-icon=resonance] { --glyph:33.333% 100% }
+[data-icon=book]      { --glyph:66.667% 100% }
+[data-icon=gift]      { --glyph:100% 100% }
+
+/* Decorations are static and disappear immediately on changing the theme. */
+:root[data-season=winter] {
+  --look-panel:#133c50;
+  --look-deep:#07182b;
+  --look-accent:#8df5e0;
+  --look-secondary:#9cd8ff;
+  --lights:url("../assets/festoon.svg") center top / 216px 23px repeat-x;
+}
+:root[data-season=winter] :is(#profilePanel,#shopPanel) .panel-header::before {
+  content:"";
+  display:block;
+  height:20px;
+  pointer-events:none;
+  background:var(--lights),#071a2c;
+}
+:root[data-season=winter] .auth-card {
+  background:var(--lights),linear-gradient(180deg,#07172e66,#081d32 30%),var(--look-art) 100% 0 / 200% auto no-repeat,#081d32 !important;
+  border-color:#a1ebff52 !important;
+}
+:root[data-season=winter] .auth-logo {
+  background:url("../assets/profile-icons.webp") 0 66.667% / 400% 400% no-repeat;
+  width:62px;height:62px;margin:0 auto 10px;font-size:0;
+}
+:root[data-season=winter] .btn-login {background:linear-gradient(110deg,var(--look-accent),var(--look-secondary))!important}
+:root[data-season=winter] .brand-orbit::before,
+:root[data-season=winter] .brand-orbit::after {content:"✧";margin-inline:8px;color:#ffdc91}
+:root[data-season=winter] .moon-roster-title span {color:#ffdc91}
+:root[data-season=winter] .panel-tabs {box-shadow:none}
+:root[data-season=winter] .panel-tab.active {box-shadow:inset 0 -2px #ffd98c}
+
+/* The four tabs share the same type scale, inset surfaces and spacing. */
+#profilePanel .panel-content {
+  --edge:clamp(11px,3.8cqi,19px);
+  --card:linear-gradient(148deg,color-mix(in srgb,var(--look-panel) 74%,var(--look-deep)),var(--look-deep) 115%);
+  --inset:color-mix(in srgb,var(--look-deep) 76%,#020719);
+  --honey:#ffdb91;
+  --muted:#bad0e3;
+  --rim:color-mix(in srgb,var(--look-secondary) 21%,transparent);
+  --scene:0 18%;
+  color:#edf7ff;
+  line-height:1.42;
+  font-variant-numeric:tabular-nums;
+}
+[data-season=winter] #profilePanel .panel-content {--scene:100% 18%}
+[data-season=aurora] #profilePanel .panel-content {--scene:100% 84%}
+[data-season=halloween] #profilePanel .panel-content {--scene:0 84%}
+#profilePanel .tab-content {container-type:inline-size}
+#profilePanel [data-profile-group][hidden]{display:none}
+#profilePanel :is(button,input,summary,select,[tabindex]):focus-visible,
+#moonsTabContent :is(button,summary):focus-visible {
+  outline:2px solid #fff3c9;outline-offset:2px
+}
+#profilePanel .obs-nav {
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  padding:4px;
+  gap:3px;
+  border:1px solid var(--rim);
+  background:var(--inset);
+  border-radius:15px;
+}
+#inventoryTabContent .obs-nav {grid-template-columns:repeat(2,minmax(0,1fr))}
+#profilePanel .obs-nav button {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:5px;
+  padding:8px 2px;
+  min-width:0;
+  --size:20px;
+  border-radius:11px;
+  color:var(--muted);
+  font-weight:650;line-height:1.25;
+  font-family:inherit;
+  font-size:clamp(11px,3cqi,14px);
+}
+#profilePanel .obs-nav button[aria-pressed=true] {
+  color:white;
+  background:linear-gradient(115deg,var(--look-panel),var(--look-soft));
+  border-color:color-mix(in srgb,var(--look-accent) 46%,transparent);
+  box-shadow:inset 0 1px #ffffff18;
+}
+#profilePanel .obs-nav button:hover {color:white;border-color:var(--look-accent)}
+#profileContent {gap:12px}
+#profilePanel :is(.profile-block:not(.profile-header-block),#moonEquipmentMount,.moon-inventory,#settingsTabContent > section) {
+  background:var(--card);
+  border:1px solid var(--rim);
+  padding:var(--edge);
+  border-radius:18px;
+  min-width:0;
+  box-shadow:inset 0 1px #d5faff0b,0 6px 16px #020a1714;
+}
+#profilePanel :is(.profile-block-header,#settingsTabContent h3,#moonInventory > h3,#moonEquipmentMount > h3,.rank-heading) {
+  display:flex;
+  align-items:center;
+  gap:9px;
+  padding:0;
+  margin:0 0 12px;
+  font-size:clamp(15px,4cqi,19px);
+  font-weight:740;
+  line-height:1.26;
+  letter-spacing:-.02em;
+  color:#f2f8ff;
+  border:0;
+  --size:clamp(22px,6.6cqi,30px);
+}
+#profilePanel .block-title {font:inherit;color:inherit;letter-spacing:inherit}
+#profilePanel .block-counter {
+  font-size:12px;line-height:1.5;
+  font-family:inherit;
+  padding:2px 9px;
+  background:var(--look-soft);
+  border-color:var(--rim);
+  color:var(--look-accent);
+}
+#profilePanel :is(.profile-header-block,.rank-heading) {
+  background:linear-gradient(95deg,#071124f5,#061731be 45%,#09224008),var(--look-art) var(--scene)/200% auto no-repeat,var(--look-deep);
+  padding:clamp(18px,5.2cqi,26px) var(--edge);
+  gap:clamp(12px,4cqi,20px);
+  border:1px solid var(--rim);
+  border-radius:18px;
+  text-shadow:0 1px 5px #030c1f;
+}
+#profilePanel .profile-avatar {width:clamp(54px,16cqi,80px);height:auto;aspect-ratio:1}
+#profilePanel .profile-level-badge {
+  right:50%;bottom:-8px;transform:translateX(50%);
+  white-space:nowrap;font-family:inherit;font-size:11px;
+  background:linear-gradient(#fff0b2,#ffbf64);
+  box-shadow:0 3px 8px #08132ccc;text-shadow:none;
+  border:1px solid #fff4b1;
+}
+#profilePanel .profile-name {font-weight:800;letter-spacing:-.025em;white-space:normal;line-height:1.18}
+#profilePanel .profile-email {color:var(--muted)}
+#profilePanel .profile-title {
+  color:var(--honey);font-size:clamp(12px,3.2cqi,15px);
+  background:none;border:0;padding:0;margin-top:3px;
+}
+#profileTabContent :is(.combat-stats,.stats-grid,.bonuses-grid) {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:8px;
+}
+#profilePanel :is(.combat-stat,.bonus-card,.stat-card,.combat-effect-tile,.profile-moon-card,.profile-synergy-card) {
+  border-radius:13px;
+  padding:clamp(9px,2.7cqi,14px);
+  background:linear-gradient(120deg,var(--inset),color-mix(in srgb,var(--inset) 78%,var(--look-panel)));
+  border:1px solid #bbe7ff1c;
+  box-shadow:none;
+  min-width:0;
+}
+#profilePanel :is(.combat-stat,.bonus-card,.stat-card) {
+  display:grid;
+  grid-template-columns:auto minmax(0,1fr);
+  gap:2px clamp(6px,2cqi,12px);
+  text-align:left;
+  align-content:center;
+  align-items:center;
+}
+#profilePanel :is(.combat-stat-icon,.bonus-card-icon,.stat-card-icon) {
+  display:block;grid-row:1/3;
+  --size:clamp(24px,7cqi,36px);
+}
+#profilePanel .combat-stat-info {display:contents}
+#profilePanel :is(.combat-stat-label,.bonus-card-label,.stat-card-label) {
+  color:var(--muted);font:500 clamp(11px,3cqi,14px)/1.32 Inter,system-ui,sans-serif;
+  text-transform:none;letter-spacing:0;overflow-wrap:anywhere;margin:0
+}
+#profilePanel :is(.combat-stat-value,.bonus-card-value,.stat-card-value) {
+  color:#f5fbff;font:750 clamp(15px,4.2cqi,21px)/1.3 Inter,system-ui,sans-serif;
+  font-variant-numeric:tabular-nums;letter-spacing:-.025em;
+  white-space:normal;overflow-wrap:anywhere;min-width:0;
+}
+#profilePanel .bonus-card-value {color:var(--look-accent)}
+#profilePanel .combat-stat-value.highlight {color:var(--honey)}
+#profilePanel .combat-live-note {margin:10px 0 0;font-size:12px;color:var(--muted)}
+#profilePrestige {margin-top:12px}
+#profileTabContent .live-combat-effects {grid-template-columns:1fr!important;gap:8px!important}
+#profilePanel .combat-effect-heading {--size:24px;color:var(--honey)}
+#profilePanel .combat-effect-label {font-size:14px;overflow-wrap:anywhere}
+#profilePanel .combat-effect-formula {font-size:13px;overflow-wrap:anywhere;color:#ddedff}
+#profilePanel .combat-effect-metric {--size:18px;pointer-events:auto}
+#profilePanel .profile-moon-card.active {border-color:var(--rim)}
+#profilePanel .profile-moon-card.empty-slot {border-style:dashed;min-height:54px}
+#profilePanel .profile-moon-special {color:var(--look-accent);overflow-wrap:anywhere}
+#profilePanel .profile-moon-level {color:var(--muted)}
+#profilePanel .owned-moons-grid {gap:clamp(5px,1.8cqi,11px)}
+#profilePanel .owned-moon-card {
+  justify-content:flex-start;padding:clamp(7px,2.5cqi,14px) 2px 8px;
+  border-radius:13px;gap:7px;min-width:0;
+  transition:border-color .15s,background .15s;
+}
+#profilePanel .owned-moon-card.is-active {
+  background:var(--look-soft);border-color:var(--look-accent)!important;box-shadow:none;
+}
+#profilePanel .owned-moon-emoji {width:clamp(36px,14cqi,78px);height:auto;aspect-ratio:1}
+#profilePanel .owned-moon-level-badge {white-space:nowrap;font-family:inherit;bottom:-4px;right:-4px;color:var(--honey)}
+#profilePanel .owned-moon-name {
+  line-height:1.25;font-size:clamp(10px,2.75cqi,14px);letter-spacing:-.02em;
+  overflow:visible;hyphens:auto;
+}
+#profilePanel .owned-moon-rarity {
+  background:none;color:color-mix(in srgb,var(--rarity) 48%,white);
+  font-size:clamp(9px,2.5cqi,12px);letter-spacing:0;text-transform:none;
+  padding:0;margin-top:auto;max-width:100%;overflow-wrap:anywhere;
+}
+#profilePanel .btn-owned-moon-toggle {
+  position:absolute;right:4px;top:4px;width:20px;height:20px;
+  background:#101e32;color:white;
+}
+#profilePanel .btn-owned-moon-toggle.active {background:var(--look-accent);color:var(--look-deep)}
+#profilePanel .profile-synergy-card {border-inline-start:3px solid var(--tier-color)}
+#profilePanel .synergy-card-desc {color:var(--muted);font-size:13px}
+#moonsTabContent .moon-tile-label {hyphens:auto;line-height:1.15;letter-spacing:-.02em}
+
+/* Inventory and equipment */
+#profilePanel :is(.obs-search input,.obs-search select,#settingsTabContent select,.moon-item-upgrades select) {
+  font:500 clamp(13px,3.2cqi,15px)/1.4 Inter,system-ui,sans-serif;
+  min-height:40px;
+  min-width:0;
+  background:var(--inset);
+  color:#e4f4ff;
+  border:1px solid var(--rim);
+  border-radius:11px;
+  padding:9px;
+}
+#profilePanel .obs-search {gap:8px}
+#profilePanel .obs-search input {width:100%;padding-inline-start:13px}
+#profilePanel .obs-search input:focus {border-color:var(--look-accent)}
+#profilePanel .obs-search :is(input,select):hover {border-color:var(--look-secondary)}
+#profilePanel :is(#moonInventory,#moonEquipmentMount) {margin:0}
+#moonInventory > h3::before {content:"";--glyph:100% 100%}
+#moonEquipmentMount > h3::before {content:"";--glyph:0 66.667%}
+#moonInventory .moon-inventory-status {margin:0;font-variant-numeric:tabular-nums}
+#moonInventory > progress {
+  display:block;
+  width:100%;
+  height:6px;
+  margin:10px 0 12px;
+  border:0;
+  appearance:none;
+  border-radius:4px;
+  overflow:hidden;
+  background:var(--inset);
+  accent-color:var(--look-accent);
+}
+#moonInventory > progress::-webkit-progress-bar {background:var(--inset)}
+#moonInventory > progress::-webkit-progress-value {background:linear-gradient(90deg,var(--look-secondary),var(--look-accent));border-radius:4px}
+#moonInventory > progress::-moz-progress-bar {background:var(--look-accent)}
+#profilePanel .moon-inventory-slot {
+  min-height:76px;
+  background:radial-gradient(ellipse at 50% 40%,color-mix(in srgb,var(--rank) 23%,var(--inset)),var(--inset) 78%);
+}
+#profilePanel .moon-inventory-slot .moon-slot-icon {
+  position:relative;
+  width:53%;height:auto;aspect-ratio:1;
+  max-width:52px;
+}
+#profilePanel .moon-inventory-slot .starred::after {
+  content:"★";position:absolute;bottom:-3px;right:-1px;color:#ffe272;
+  font-size:14px;text-shadow:0 1px 4px #010619;
+}
+#profilePanel .moon-inventory-slot .obs-badge {font:600 10px/1.1 system-ui;padding:1px 4px;color:var(--look-accent)}
+#profilePanel .moon-slot-rarity {font-size:11px;background:none;padding:0}
+#profilePanel .moon-inventory-info {background:var(--inset);padding:13px}
+#profilePanel .moon-inventory-info h4 {display:flex;gap:8px;align-items:center;color:#fff4d8}
+#profilePanel .moon-inventory-actions button:not(:last-child),#moonEquipmentMount .moon-equip-slot button {
+  background:var(--look-soft);border-color:var(--rim);color:#e0f6ff;
+  font-family:inherit;font-weight:650;line-height:1.35;
+}
+#profilePanel #moonEquipmentMount>p {font-size:13px;line-height:1.5;color:var(--muted);margin:0 0 14px}
+#profilePanel .moon-equip-moon {
+  margin:0;
+  padding:clamp(8px,2.4cqi,13px);
+  border-radius:14px;
+  background:var(--inset);
+}
+#profilePanel .moon-equip-moon h4 {display:flex;align-items:center;gap:10px;color:#f5fbff;font-size:15px;overflow-wrap:anywhere}
+#profilePanel .moon-equip-moon .moon-thumb {width:38px;aspect-ratio:1;box-shadow:0 0 0 1px var(--tint)}
+#profilePanel .moon-equip-moon h4 small {margin-inline-start:auto;white-space:nowrap;font-size:12px}
+#moonEquipmentMount .moon-equip-slot {
+  display:flex;
+  flex-direction:column;
+  align-items:stretch;
+  padding:9px 5px;
+  background:var(--card);
+  border-color:var(--rim);
+}
+#moonEquipmentMount .moon-equip-slot strong {font-size:12px;color:#e6f4ff}
+#moonEquipmentMount .moon-equip-slot p {
+  flex:1;margin:7px 0 2px;color:var(--muted);line-height:1.35;
+  font-size:12px;min-height:0;
+}
+#moonEquipmentMount .moon-equip-slot .profile-icon {display:block;--size:34px;margin:0 auto 5px}
+#moonEquipmentMount .moon-equip-slot button {font-size:12px;padding:7px 3px}
+#moonEquipmentMount .moon-equip-slot button:disabled {opacity:.68}
+#moonEquipmentMount .moon-equip-slot:is(.drag-over,.is-selected),
+#moonEquipmentMount .moon-equip-slot button:hover:enabled {border-color:var(--look-accent);background:var(--look-soft)}
+#moonEquipFloatingInventory {background:var(--look-surface);border-color:var(--look-line)}
+#moonEquipFloatingInventory .moon-equip-floating-item {background:var(--look-deep);border-color:var(--look-line);font-size:14px}
+#moonEquipFloatingInventory .profile-icon {display:block;margin:auto;--size:clamp(25px,6vw,42px)}
+
+/* Leaderboard */
+#profilePanel #leadersTabContent::before {content:none}
+#profilePanel .rank-heading {--size:42px;font-size:clamp(18px,5cqi,24px)}
+#leadersList {gap:8px}
+#leadersList .leader-item {
+  --medal:var(--muted);
+  background:var(--card);
+  border-radius:15px;
+  gap:4px clamp(7px,3cqi,15px);
+  padding:clamp(10px,2.8cqi,14px);
+}
+#leadersList .rank-gold {--medal:#ffda8e}
+#leadersList .rank-silver {--medal:#d5e6ff}
+#leadersList .rank-bronze {--medal:#ffaf83}
+#leadersList .leader-item .leader-rank {
+  display:grid;place-items:center;
+  width:clamp(32px,9cqi,43px);aspect-ratio:1;
+  color:var(--medal);
+  background:var(--inset);
+  border:1px solid var(--rim);border-radius:50%;
+  font-family:inherit;
+}
+#leadersList .leader-item:nth-child(-n+3) .leader-rank {
+  color:#142138;
+  background:linear-gradient(135deg,#fff8eb,var(--medal) 65%);
+  box-shadow:0 0 0 2px var(--inset),0 0 0 3px color-mix(in srgb,var(--medal) 55%,transparent);
+}
+#leadersList .leader-name {font-size:clamp(14px,3.7cqi,16px);font-weight:750}
+#leadersList .is-me {background:var(--look-soft);border-color:var(--look-accent);box-shadow:none}
+#leadersList .is-me .leader-name {color:var(--look-accent)}
+#leadersList .leader-level {white-space:normal;overflow-wrap:anywhere;font-family:inherit;font-size:12px;font-weight:500}
+#leadersList .leader-clicks {--size:20px;font:bold 14px/1.45 Inter,system-ui,sans-serif;color:var(--honey)}
+
+/* Settings */
+#profilePanel #settingsTabContent > section {margin:0 0 12px}
+#profilePanel #settingsTabContent .sound-check {
+  display:grid;
+  grid-template-columns:1fr auto;
+  gap:12px;
+  align-items:center;
+  min-height:46px;
+  margin:0;
+  padding:7px 0;
+  font-size:14px;
+  color:#e2edfb;
+  cursor:pointer;
+  border-top:1px solid #c1e1ff16;
+}
+#profilePanel #settingsTabContent .sound-check input[type=checkbox] {
+  grid-column:2;grid-row:1;
+  appearance:none;
+  width:38px;height:23px;margin:0;
+  border:1px solid #7791a9;border-radius:20px;
+  background:radial-gradient(circle at 10px 50%,#d1e4f6 7px,transparent 8px),var(--inset);
+  cursor:pointer;
+}
+#profilePanel #settingsTabContent .sound-check input:checked {
+  border-color:var(--look-accent);
+  background:radial-gradient(circle at calc(100% - 10px) 50%,var(--look-deep) 7px,transparent 8px),var(--look-accent);
+}
+#profilePanel #settingsTabContent .sound-check:has(select) {display:flex;justify-content:space-between}
+#profilePanel .sound-row {margin:11px 0}
+#profilePanel .sound-row output {color:var(--look-accent);font-size:13px}
+#profilePanel .radio-studio-card {background:var(--inset);padding:12px;color:var(--muted)}
+#profilePanel .radio-studio-card h3 {font-size:16px}
+#profilePanel .profile-actions {gap:9px}
+#profilePanel .profile-actions button {color:#dcf7ff;background:var(--look-soft);border:1px solid var(--rim);border-radius:11px;min-height:44px}
+#profilePanel .profile-actions .btn-reset {color:#ffb4bc;background:#e4496514;border-color:#ef8da035}
+#profilePanel .profile-actions button:hover {border-color:currentColor}
+@container(max-width:450px) {
+  #profileTabContent .obs-nav button {flex-direction:column;gap:4px;line-height:1.2}
+  #profileTabContent .obs-nav button .profile-icon {--size:22px}
+}
+@container(max-width:365px) {
+  #profilePanel :is(.combat-stat,.bonus-card,.stat-card) {grid-template-columns:1fr;text-align:center;justify-items:center;gap:4px}
+  #profilePanel :is(.combat-stat-icon,.bonus-card-icon,.stat-card-icon) {grid-row:auto}
+  #profilePanel .obs-nav button {font-size:11px}
+  #profilePanel .owned-moon-name {min-height:2.5em}
+  #profilePanel .moon-equip-slots {grid-template-columns:1fr}
+  #profilePanel .moon-equip-slot {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;padding:9px}
+  #profilePanel .moon-equip-slot :is(p,strong,button:only-of-type) {grid-column:1/-1;margin:0}
+  #profilePanel .moon-equip-slot .profile-icon {display:inline-block;margin:0 6px 0 0;--size:24px}
+  #leadersList .leader-item {grid-template-columns:auto minmax(0,1fr)}
+  #leadersList .leader-clicks {grid-area:3/2/4/3;--size:16px;font-size:13px}
+  #leadersList .leader-rank {grid-row:1/4}
+  #profilePanel #settingsTabContent .sound-check:has(select) select {width:100%}
+}
+@container(max-width:307px) {
+  #profileTabContent .obs-nav {grid-template-columns:repeat(2,minmax(0,1fr))}
+  #profilePanel .obs-nav button {flex-direction:row;gap:4px}
+  #profilePanel .obs-nav button .profile-icon {--size:17px}
+  #profilePanel .combat-stats,#profilePanel .stats-grid {grid-template-columns:1fr}
+  #profilePanel .moon-inventory-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+  #profilePanel .owned-moon-card {gap:6px}
+  #profilePanel .btn-owned-moon-toggle {right:1px;top:2px;width:16px;height:16px;font-size:11px}
+  #moonsTabContent .moon-tile {aspect-ratio:.86}
+  #moonsTabContent .moon-tile-label {padding:28% 1px 5%;font-size:10px}
+  #moonsTabContent .moon-tile-state {top:2px;right:2px;min-width:16px;height:17px;padding:2px;font-size:10px}
+}
+@media (forced-colors:active) {
+  #profilePanel #settingsTabContent .sound-check input[type=checkbox] {appearance:auto}
+}

@@ -58,3 +58,16 @@ test('Bag filters preserve item indices and do not mutate inventory',async()=>{
  assert.deepEqual(get('equipped'),[0]);assert.deepEqual(get('locked'),[1]);
  assert.deepEqual(get('','ORb'),[0]);assert.equal(items[0].id,2);
 });
+
+test('moon sort follows progression and slot order, then free items by level', async () => {
+  const {slotMap,sortBag}=await lib;
+  const items=[1,2,3,4,5,6].map(id=>({id,rarity:id}));
+  const slots=slotMap({equipment:{
+    fire:[{itemId:3}],normal:[{itemId:5},{itemId:1}],electric:[{itemId:4}]
+  }});
+  const sorted=filter=>sortBag(items,slots,filter,'moon','',String).map(({i})=>i);
+  assert.deepEqual(sorted(''),[4,0,3,2,5,1]);
+  assert.deepEqual(sorted('equipped'),[4,0,3,2]);
+  assert.deepEqual(sorted('free'),[5,1]);
+  assert.deepEqual(items.map(item=>item.id),[1,2,3,4,5,6]);
+});
