@@ -1,20 +1,24 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const lib=import('../src/modules/ui/eclipse.js');
-test('Eclipse bursts resolve once through normal combat and keep phase after ascension',async()=>{
+test('Eclipse uses a regular slot and retains rune levels after ascension',async()=>{
  const {freshState,applyAction}=await import('../supabase/functions/game-actions/rules.js');
- const s=freshState();
- s.prestige.eclipse={phase:1,active:true,readyAt:120000};
- s.echoQueue=[{count:3,damage:150,index:0,isCrit:false}];
- const first=applyAction(s,'sync',{},100000);
- assert.equal(first.effects.filter(x=>x.source==='echo').length,3);
- assert.equal(first.moonHP,550);
- assert.equal(first.echoPending,0);
- const second=applyAction(first,'sync',{},101000);
- assert.equal(second.moonHP,550);
- second.runMaxLevel=second.maxLevel=second.currentLevel=300;
- const next=applyAction(second,'ascend',{},102000);
- assert.deepEqual(next.prestige.eclipse,{phase:1,active:true,readyAt:120000});
+ let s=freshState();
+ s.prestige.eclipse={phase:1,readyAt:120000};
+ s.ownedMoons.push('eclipse');
+ s.moonLevels.eclipse=1;
+ s=applyAction(s,'toggleMoon',{id:'eclipse'},100000);
+ assert.deepEqual(s.activeMoons,['eclipse']);
+ assert.equal(s.activeMoon,'eclipse');
+ assert.equal(s.maxSlots,1);
+ s=applyAction(s,'sync',{},100500);
+ assert.throws(()=>applyAction(structuredClone(s),'toggleMoon',{id:'eclipse'},101000),/хотя бы одна/);
+ s=applyAction(s,'toggleMoon',{id:'normal'},101500);
+ assert.deepEqual(s.activeMoons,['normal']);
+ s.runMaxLevel=s.maxLevel=s.currentLevel=300;
+ const next=applyAction(s,'ascend',{},102000);
+ assert.deepEqual(next.prestige.eclipse,{phase:1,readyAt:120000});
+ assert.equal(next.ownedMoons.includes('eclipse'),false);
 });
 test('Eclipse gates follow run and Clone ownership',async()=>{
  const {thresholds,canEnter}=await lib;

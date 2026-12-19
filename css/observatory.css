@@ -84,10 +84,29 @@
 .eclipse-skills summary{color:#ffd18e;cursor:pointer}
 .eclipse-skills p{font-size:13px;color:#b5bbd5}
 .eclipse-skills p.learned{color:#82efcc}
-.eclipse-cast{position:absolute;z-index:6;bottom:2%;left:0;cursor:pointer;min-height:42px;padding:8px 13px;border-radius:22px;border:1px solid #ffcf8b;background:linear-gradient(115deg,#492035,#211731);color:#ffdc95;font:750 14px system-ui;box-shadow:0 0 16px #fc864a45;touch-action:manipulation}
-.eclipse-cast::before{content:"";display:inline-block;width:17px;height:17px;border-radius:50%;margin-right:8px;vertical-align:middle;background:#0e1020;box-shadow:-2px -1px 1px #fff3cc,0 0 6px #ffc84e}
-#moonContainer .eclipse-cast:disabled{opacity:1!important;color:#ece3ff;background:#151529!important;cursor:default;border-color:#85769e;box-shadow:none;filter:none}
-.eclipse-error{position:absolute;bottom:22%;left:0;max-width:95%;padding:8px 12px;background:#30162d;color:#ffddde;border-radius:12px;pointer-events:none;z-index:7}
-.eclipse-cast:disabled::before{box-shadow:inset 0 0 0 1px #85769e}
-.eclipse-cast:enabled:hover{border-color:white;color:white}
-.eclipse-cast[hidden],.eclipse-battle button[hidden]{display:none}
+.eclipse-battle[hidden],.eclipse-battle button[hidden]{display:none}
+.eclipse-battle .eclipse-stat{min-height:0}
+.eclipse-battle .eclipse-explain{line-height:1.55;color:#ffe9ce}
+.eclipse-tile{--tint:#ffbd69}
+#moonShopItems .eclipse-tile.is-active{border-color:var(--look-accent)}
+:root:not(.classic-moons) .moon-thumb[style*="--eclipse-art"]{
+ background: url("../assets/moons/eclipse.webp") 47% 3% / 167% auto no-repeat,
+ radial-gradient(circle at 80% 26%,#1d0f1f 12%,#ffd383 13%,#df633e 17%,transparent 24%),linear-gradient(130deg,#170e2f,#9e463d)
+}
+#moonShopItems:has(.eclipse-tile){grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
+#moonShopItems:has(.eclipse-tile) .moon-tile{aspect-ratio:.77}
+#moonShopItems:has(.eclipse-tile) .moon-tile-label{padding:4px 1px;font-size:clamp(10px,2.52cqi,14px);overflow-wrap:anywhere;line-height:1.15}
+#moonShopItems:has(.eclipse-tile) .moon-tile .moon-thumb{height:100%;aspect-ratio:auto}
+@container(max-width:470px){
+ #moonShopItems:has(.eclipse-tile){grid-template-columns:repeat(3,minmax(0,1fr))}
+ #moonShopItems:has(.eclipse-tile) .moon-tile{aspect-ratio:1.2}
+ #moonShopItems:has(.eclipse-tile) .moon-tile .moon-thumb{height:auto;aspect-ratio:1}
+ #moonShopItems:has(.eclipse-tile) .eclipse-tile{grid-column:2;width:100%}
+ #moonShopItems:has(.eclipse-tile) .moon-tile-label{padding:18% 0 4%;font-size:clamp(10px,3cqi,14px)}
+}
+@container(max-width:320px){
+ #moonShopItems:has(.eclipse-tile){grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+.eclipse-impact{position:absolute;top:8%;color:#ffd47d;background:#261224ec;border:1px solid #ecae64;padding:6px 12px;border-radius:20px;pointer-events:none;z-index:5;font:800 18px system-ui}
+@media(prefers-reduced-motion:no-preference){.eclipse-impact{animation:eclipse-fade 1.15s ease-out both}}
+@keyframes eclipse-fade{0%{opacity:0;transform:translateY(12px)}18%,68%{opacity:1}100%{opacity:0;transform:translateY(-18px)}}

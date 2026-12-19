@@ -14,6 +14,14 @@ export const PORTRAITS = Object.freeze({
 });
 
 const preference = 'moon_show_portraits';
+const eclipseArt={name:'Эйра',color:'#ffd580'};
+// Eclipse has its own rune progression. Keep it outside the priced moon/equipment lists.
+if(!MOON_TYPES.eclipse)Object.defineProperty(MOON_TYPES,'eclipse',{value:{
+  id:'eclipse',emoji:'🌑',name:'Затмение',rarity:'mythic',specialName:'Поглощение',
+  baseStats:{},mechanicParams:{},milestones:{},unlockLevel:300,
+  gradient:'radial-gradient(circle at 54% 50%, #100c24 60%, #ffc981 63%, #e86425 68%, #260d1a 72%)',
+  shadow:'0 0 34px #ffae5d75'
+}});
 const outfits = new Map();
 function outfit(id) {
   if (!outfits.has(id)) {
@@ -39,6 +47,7 @@ export function outfitControls(id) {
 }
 
 export function portraitStyle(id) {
+  if(id==='eclipse')return '--tint:#ffd580;--eclipse-art:1;--orb:'+MOON_TYPES.eclipse.gradient;
   const { tile, color } = PORTRAITS[id];
   return `--tint:${color};--tile-x:${tile % 3 * 50}%;--tile-y:${Math.floor(tile / 3) * 50}%;--orb:${MOON_TYPES[id].gradient}`;
 }
@@ -46,7 +55,7 @@ export function portraitStyle(id) {
 function syncCharacter(inner) {
   const img = inner.querySelector('.moon-character');
   const id = inner.dataset.moon;
-  if (!img || !MOON_ORDER.includes(id)) return;
+  if (!img || (id!=='eclipse'&&!MOON_ORDER.includes(id))) return;
   if (document.documentElement.classList.contains('classic-moons')) {
     img.removeAttribute('src');
     return;
@@ -58,8 +67,8 @@ function syncCharacter(inner) {
 }
 
 export function paintMoon(inner, app, id) {
-  if (!MOON_ORDER.includes(id) || inner.dataset.moon === id) return;
-  const moon = MOON_TYPES[id], art = PORTRAITS[id];
+  if ((id!=='eclipse'&&!MOON_ORDER.includes(id)) || inner.dataset.moon === id) return;
+  const moon = MOON_TYPES[id], art = id==='eclipse'?eclipseArt:PORTRAITS[id];
   if (inner.dataset.moon) app.classList.remove('moon-theme-' + inner.dataset.moon);
   app.classList.add('moon-theme-' + id);
   app.classList.toggle('blood-mode', id === 'blood');
