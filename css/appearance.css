@@ -214,3 +214,174 @@
   .moon-tile { transition: none; }
   .moon-tile:hover { transform: none; }
 }
+
+/* Shared rhythm for the collection, progression and player panels. */
+:is(#profilePanel,#shopPanel) .panel-content {
+  --surface:linear-gradient(135deg,color-mix(in srgb,var(--look-panel) 74%,var(--look-deep)),var(--look-deep));
+  --rim:color-mix(in srgb,var(--look-accent) 19%,transparent);
+  --muted:#c0cde3;
+  scrollbar-color:var(--rim) transparent;
+  scrollbar-width:thin;
+}
+#shopPanel .panel-content:has(:is(#questsTabContent,#achievementsTabContent,#prestigeTabContent).active) #lunarLuckWidget {display:none}
+#profileTabContent .profile-header-block, #prestigeShop .prestige-hero, :is(#questsTabContent,#achievementsTabContent)::before {
+  background:linear-gradient(100deg,#090e24 3%,#101934eb 40%,#090f2344),var(--look-art) 0 0/200% 200%;
+  border:1px solid var(--rim);border-radius:19px;
+  padding:clamp(14px,1.3vw,24px);color:white;
+}
+#prestigeShop .prestige-hero {background-position:0 0,100% 100%}
+#profileTabContent .profile-header-block {background-position:0 0,100% 0%}
+#profileTabContent :is(.profile-block:not(.profile-header-block),.stat-card),
+#inventoryTabContent :is(.moon-inventory,.moon-equip-moon),
+#prestigeShop :is(.prestige-card,.prestige-item),
+#shopTabContent .shop-item,#moonsTabContent .synergy-card,#settingsTabContent .radio-studio-card,
+#leadersList .leader-item {
+  background:var(--surface);border:1px solid var(--rim);border-radius:15px;
+  box-shadow:inset 0 1px #fff05a06;min-width:0;
+}
+#profileTabContent .stat-card-value, #prestigeShop .prestige-metric strong {
+  color:var(--look-accent);font-variant-numeric:tabular-nums;overflow-wrap:anywhere
+}
+#profileTabContent .stat-card-label, #prestigeShop .prestige-reward span, #shopTabContent .ufo-description,
+#inventoryTabContent .moon-inventory-hint {color:var(--muted);line-height:1.5}
+#inventoryTabContent .moon-inventory-grid {gap:clamp(5px,.6vw,10px)}
+#inventoryTabContent .moon-inventory-slot {border-radius:12px}
+#inventoryTabContent .moon-inventory-slot:hover {border-color:var(--look-accent)}
+#inventoryTabContent .moon-inventory-details {border-radius:13px;border-color:var(--rim)}
+#settingsTabContent .sound-settings {padding:14px;border:1px solid var(--rim);background:var(--surface);border-radius:16px}
+#settingsTabContent .sound-settings input[type=checkbox] {width:17px;height:17px}
+#settingsTabContent .radio-studio-card {margin-top:14px;padding:12px}
+#leadersList .leader-item {display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto auto;gap:3px 12px;padding:14px}
+#leadersList .leader-rank {grid-row:span 2;color:var(--look-secondary);font-weight:800}
+#leadersList .leader-name {grid-column:2;min-width:0;white-space:normal;overflow-wrap:anywhere}
+#leadersList .leader-level {grid-column:2;color:var(--muted);font-size:13px}
+#leadersList .leader-clicks {grid-area:1/3/3/4;color:var(--look-accent);font-variant-numeric:tabular-nums}
+#leadersList .is-me {border-color:var(--look-accent);background:var(--look-soft)}
+#leadersList .leader-item:nth-child(-n+3) .leader-rank {color:#ffd991}
+#shopTabContent .shop-section {margin-block:0 20px}
+#shopTabContent .shop-section-title,#moonsTabContent .shop-section-title,.panel-caption {
+  font-size:clamp(16px,1.25vw,21px);line-height:1.25;letter-spacing:-.02em;color:#eff4ff;
+  text-transform:none;margin:0 0 10px;text-align:left;
+}
+#shopTabContent .shop-item {padding:12px;gap:10px;flex-wrap:wrap}
+#shopTabContent .btn-buy-shop:not(:disabled),#prestigeShop .prestige-item button:not(:disabled) {
+  background:linear-gradient(115deg,var(--look-accent),var(--look-secondary));color:#08142b;
+  text-shadow:none;border:0;min-height:40px;font-weight:750;
+}
+#prestigeShop .prestige-hero-balance {color:white;text-shadow:0 2px 6px #050921}
+#prestigeShop .prestige-item h4 {line-height:1.35;color:#f5f8ff}
+#moonsTabContent .moon-tile-state {padding:3px 6px;border-radius:8px}
+#moonsTabContent .moon-tile.is-active {border-color:var(--look-accent)}
+#moonsTabContent .moon-tile[aria-pressed=true] {border-color:var(--tint)}
+#moonsTabContent .moon-tile-label {font-size:clamp(10px,3.2cqi,16px)}
+:is(#achievementsTabContent,#questsTabContent) {container-type:inline-size}
+#questsTabContent::before,#achievementsTabContent::before {display:block;margin-bottom:12px;font-size:clamp(21px,5.6cqi,30px);letter-spacing:-.03em;font-weight:750}
+#questsTabContent::before {content:"Квесты дня"}
+#achievementsTabContent::before {content:"Достижения";background-position:0 0,100% 100%}
+#leadersTabContent::before {content:"Рейтинг игроков";display:block;font-size:20px;font-weight:700;margin-bottom:12px}
+#shopPanel .collect-rewards,:is(#questsList,#achievementsList) :is(.btn-claim,.btn-claim-tier) {
+  background:linear-gradient(105deg,var(--look-accent),var(--look-secondary));color:#081126;
+  font:700 14px/1.35 system-ui;min-height:39px;border:none;border-radius:11px;padding:9px 14px;cursor:pointer;
+  box-shadow:none;text-shadow:none;white-space:normal
+}
+#shopPanel .collect-rewards {width:100%;margin:0;min-height:44px}
+#shopPanel .collect-rewards:disabled {background:var(--look-soft);color:var(--muted);cursor:default;opacity:1}
+:is(#questsList,#achievementsList) :is(.quest-card,.achievement-card) {
+  padding:clamp(12px,3.5cqi,19px);border:1px solid var(--rim);border-radius:16px;background:var(--surface);
+  transform:none;box-shadow:none;animation:none;opacity:1;
+}
+:is(#questsList,#achievementsList) :is(.quest-card.completed:not(.claimed),.achievement-card:has(.unclaimed)) {border-color:var(--look-accent)}
+:is(#questsList,#achievementsList) :is(.quest-list,.achievement-list,.achievement-category) {display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+:is(#questsList,#achievementsList) .quest-header {gap:10px;flex-wrap:wrap;margin:0}
+:is(#questsList,#achievementsList) .quest-name,:is(#questsList,#achievementsList) .tier-name {font-size:clamp(15px,3.9cqi,18px);font-weight:720;color:#f5f8ff;line-height:1.3}
+:is(#questsList,#achievementsList) :is(.quest-name,.tier-name,.tier-desc) {overflow-wrap:anywhere;white-space:normal}
+:is(#questsList,#achievementsList) .quest-desc,:is(#questsList,#achievementsList) .tier-desc {font-size:14px;color:var(--muted);line-height:1.4;margin:5px 0}
+:is(#questsList,#achievementsList) .quest-desc {margin:12px 0}
+:is(#questsList,#achievementsList) .quest-progress {display:flex;align-items:center;gap:10px;margin-bottom:12px}
+:is(#questsList,#achievementsList) .quest-progress-bar {flex:1;height:7px;background:#050921}
+:is(#questsList,#achievementsList) .quest-progress-text {position:static;transform:none;width:auto;color:#dae6fa;font-size:13px;font-variant-numeric:tabular-nums}
+:is(#questsList,#achievementsList) .quest-progress-fill {background:linear-gradient(90deg,var(--look-secondary),var(--look-accent))!important}
+:is(#questsList,#achievementsList) .quest-footer {gap:8px;flex-wrap:wrap;margin:0}
+:is(#questsList,#achievementsList) :is(.reward-value,.tier-reward) {font-size:15px;font-weight:700;color:var(--look-accent);font-variant-numeric:tabular-nums}
+:is(#questsList,#achievementsList) .quest-card.claimed :is(.quest-progress,.quest-desc,.quest-difficulty) {display:none}
+:is(#questsList,#achievementsList) .quest-card.claimed .quest-footer {padding-top:4px;border:none}
+:is(#questsList,#achievementsList) .achievement-header {align-items:flex-start;gap:10px;margin:0}
+:is(#questsList,#achievementsList) .achievement-icon {font-size:22px;width:32px;height:36px;background:none;border:none}
+:is(#questsList,#achievementsList) .achievement-info {min-width:0;flex:1}
+:is(#questsList,#achievementsList) .achievement-tier {display:flex;flex-wrap:wrap;gap:9px;align-items:center;background:none;animation:none;opacity:1;padding:10px;box-shadow:none}
+:is(#questsList,#achievementsList) .tier-info {flex:1 1 124px;min-width:0}
+:is(#questsList,#achievementsList) .achievement-tier.unclaimed {background:var(--look-soft)}
+:is(#questsList,#achievementsList) .achieved .tier-desc {display:none}
+:is(#questsList,#achievementsList) .achieved :is(.tier-name,.tier-reward) {font-size:13px;color:var(--muted)}
+:is(#questsList,#achievementsList) .category-header {margin:10px 0 0;color:#f5f8ff}
+@container(max-width:360px) {
+  :is(#questsList,#achievementsList) .achievement-icon,:is(#questsList,#achievementsList) .quest-category {display:none}
+  :is(#questsList,#achievementsList) .btn-claim-tier {width:100%}
+  :is(#questsList,#achievementsList) .quest-difficulty {font-size:10px;padding:4px}
+  .journal-tools select {flex:1}
+}
+
+[data-tab="profile"] {--glyph:0% 0%}
+[data-tab="inventory"] {--glyph:50% 0%}
+[data-tab="leaders"] {--glyph:100% 0%}
+[data-tab="settings"] {--glyph:0% 50%}
+[data-tab="moons"] {--glyph:50% 50%}
+[data-tab="shop"] {--glyph:100% 50%}
+[data-tab="quests"] {--glyph:0% 100%}
+[data-tab="prestige"] {--glyph:50% 100%}
+[data-tab="achievements"] {--glyph:100% 100%}
+#profilePanel .panel-tab[data-tab=inventory] > span:first-child,
+.app .panel-tabs .panel-tab:is([data-tab="profile"],[data-tab="inventory"],[data-tab="leaders"],[data-tab="settings"],[data-tab="moons"],[data-tab="shop"],[data-tab="quests"],[data-tab="prestige"],[data-tab="achievements"]) > span:first-child {
+  display:block;flex:none;width:clamp(25px,2.4vw,36px);height:auto;aspect-ratio:1;
+  background:url("../assets/navigation.webp") var(--glyph)/300% 300% no-repeat;
+  font-size:0;box-shadow:none;border:0;border-radius:0;color:transparent;overflow:hidden;
+  filter:none;animation:none;
+}
+#profileTabContent {container-type:inline-size}
+@container(max-width:350px) {
+  #profileTabContent .stat-card {flex-direction:column;align-items:flex-start;gap:4px;padding:10px}
+  #profileTabContent .stat-card-icon {display:none}
+}
+@container moon-hud (max-width:415px) {
+  .moon-info-below .level-title {overflow-wrap:normal;word-break:normal;font-size:clamp(12px,3.55cqi,15px)}
+}
+#shopPanel .collect-rewards:disabled {background:var(--look-soft)!important;box-shadow:none!important;border-color:transparent!important}
+#shopTabContent button:disabled {opacity:.78;color:#bdc9df}
+#shopPanel :is(#questsList,#achievementsList) .quest-card.claimed .quest-header {opacity:.77}
+#inventoryTabContent .moon-inventory-status {text-wrap:balance}
+:is(#questsList,#achievementsList) .filter-tab:not([onclick*="'all'"]) .tab-icon {
+  display:block;flex:none;width:39px;height:39px;
+  background:var(--art, url("../assets/symbols.webp")) var(--tile)/300% 300% no-repeat;
+  font-size:0;color:transparent;border:0;border-radius:0
+}
+:is(#questsList,#achievementsList) .category-icon {width:30px;height:30px}
+:is(#questsList,#achievementsList) .category-header {gap:9px}
+:is(#questsList,#achievementsList) .category-name {font-size:16px;text-transform:none;letter-spacing:0;color:#e5edff}
+.filter-tab[onclick*="'clicks'"], .filter-tab[onclick*="'clicker'"] {--tile:0% 0%}
+.filter-tab[onclick*="'bosses'"], .filter-tab[onclick*="'hunter'"] {--tile:50% 0%}
+.filter-tab[onclick*="'wealth'"], .filter-tab[onclick*="'collector'"] {--tile:100% 0%}
+.filter-tab[onclick*="'levels'"], .filter-tab[onclick*="'progress'"] {--tile:0% 50%}
+.filter-tab[onclick*="'synergies'"] {--tile:50% 50%}
+.filter-tab[onclick*="'ufo'"] {--tile:100% 50%}
+.filter-tab[onclick*="'clone'"] {--tile:0% 100%}
+.filter-tab[onclick*="'time'"] {--tile:50% 100%}
+.filter-tab[onclick*="'slots'"] {--tile:100% 100%}
+.filter-tab[onclick*="'moons'"] {--art:url("../assets/navigation.webp");--tile:50% 50%}
+.filter-tab[onclick*="'prestige'"] {--art:url("../assets/navigation.webp");--tile:50% 100%}
+:is(#questsList,#achievementsList) .filter-tabs {display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:5px;margin:12px 0;padding:0;overflow:visible}
+:is(#questsList,#achievementsList) .filter-tab {display:flex;align-items:center;justify-content:center;flex-direction:column;min-width:0;gap:3px;padding:5px 1px;color:var(--muted);background:var(--surface);border:1px solid var(--rim);border-radius:11px}
+:is(#questsList,#achievementsList) .filter-tab:is(.active,:hover) {color:white;border-color:var(--look-accent);background:var(--look-soft)}
+:is(#questsList,#achievementsList) .filter-tab .tab-icon {width:27px;height:27px;line-height:27px;margin:0}
+:is(#questsList,#achievementsList) .filter-tab .tab-name {font-size:12px;display:block}
+#questsList .filter-tabs {grid-template-columns:repeat(3,minmax(0,1fr))}
+#questsList .quest-card.claimed {order:2}
+#questsList .quest-card.completed:not(.claimed) {order:-1}
+@container (min-width:400px) {
+  #questsList .filter-tab {flex-direction:row;padding:7px 2px}
+}
+@container (max-width:399px) {
+  #achievementsList .filter-tabs {grid-template-columns:repeat(3,minmax(0,1fr))}
+  :is(#questsList,#achievementsList) .filter-tab {padding:4px 0;gap:0;min-height:44px}
+  :is(#questsList,#achievementsList) .filter-tab .tab-name {font-size:clamp(10px,4cqi,12px);overflow-wrap:anywhere;white-space:normal}
+  :is(#questsList,#achievementsList) .filter-tab:not([onclick*="'all'"]) .tab-icon {width:23px;height:23px}
+}
