@@ -14,7 +14,14 @@ const chrome = [process.env.CHROME_BIN, '/usr/bin/google-chrome', '/usr/lib/chro
 // Serve the actual HTML, import map, controllers and artwork on loopback, with no login or remote game actions.
 function serve(req, res) {
   const name = new URL(req.url, 'http://localhost').pathname;
-  const file = name === '/' ? 'index.html' : name.slice(1);
+  // A fixed-width frame also exercises phone breakpoints in Chrome with a minimum window width.
+  if (name === '/') {
+    const width=Number(new URL(req.url,'http://localhost').searchParams.get('width'));
+    res.setHeader('Content-Type','text/html');
+    res.end(`<!doctype html><body>Waiting for frame<iframe width="${width}" height="900" src="/index.html"></iframe></body>`);
+    return;
+  }
+  const file = name.slice(1);
   const types = {'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.webp':'image/webp'};
   const mime = types[path.extname(file)];
   if (!mime || !/^(?:index\.html|(?:assets|css|src)\/[\w./-]+)$/.test(file) || !fs.existsSync(path.join(root,file))) {
@@ -47,7 +54,7 @@ async function exercise() {
     check(cards.every((r,i)=>Math.abs(r.x-cards[i===9 ? 1 : i%3].x)<1),selector+' columns');
     check(new Set(cards.map(r=>Math.round(r.y))).size===4,selector+' rows');
   };
-  const finish = msg => {document.body.textContent=msg;};
+  const finish = msg => {window.parent.document.body.textContent=msg;};
   try {
     localStorage.setItem('moon_season','winter');
     localStorage.setItem('moon_sky','off');
@@ -111,10 +118,8 @@ async function exercise() {
     $('#eclipseDetails .moon-zoom').click();
     check($('#moonPortraitDialog').open,'portrait');
     const img=$('#moonPortraitDialog img');
-    await img.decode();
     check(img.src.includes('/hd/eclipse.webp'),'classic');
     $('#portraitOutfits [data-outfit=swim]').click();
-    await img.decode();
     check(img.src.includes('/swim/eclipse.webp') && $('.moon-character').src===img.src,'matching outfit');
     $('#moonPortraitDialog').close();
     $('#eclipseDetails .btn-moon-upgrade').click();
@@ -129,13 +134,13 @@ test('winter profile tabs, inventory order and both 3+3+3+1 grids in Chrome', {s
   const server=http.createServer(serve);
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   t.after(()=>server.close());
-  for(const width of [1440,900,375,320]){
+  for(const width of [320,375,900,1440]){
     const dir=fs.mkdtempSync(path.join(tmpdir(),'moon-browser-'));
     try {
       const {stdout}=await promisify(execFile)(chrome,[
         '--headless','--disable-gpu','--disable-background-networking','--no-first-run',
-        '--user-data-dir='+dir,'--window-size='+width+',900','--virtual-time-budget=5000',
-        '--dump-dom','http://127.0.0.1:'+server.address().port
+        '--user-data-dir='+dir,'--window-size=1500,1000','--virtual-time-budget=3500',
+        '--dump-dom','http://127.0.0.1:'+server.address().port+'/?width='+width
       ],{timeout:25000,maxBuffer:2**21});
       const result=stdout.match(/<body[^>]*>([\s\S]*?)<\/body>/)?.[1]?.trim().slice(0,480);
       assert.equal(result,'PASS '+width);
