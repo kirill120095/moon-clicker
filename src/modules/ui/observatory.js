@@ -1,4 +1,4 @@
-import {state} from '../../core/state.js';
+import {appState,state} from '../../core/state.js';
 import {MOON_TYPES, ITEM_TYPES, ITEM_MAX_LEVEL, getItemProperties, formatItemProperty, getEquippedItems} from '../../core/constants.js';
 import {thresholds,phase,toggle,canEnter,slotMap,sortBag} from './eclipse.js';
 
@@ -149,59 +149,129 @@ function inventory(){
   if(watched)decorate();dressEquipment();
 }
 
+const skills=[
+  'Сумеречный залп · 3 удара по 150% урона клика каждые 20 с',
+  'Чёрное солнце · каждый удар наносит 200%',
+  'Раскол · 5 ударов за залп',
+  'Охота · ×1,5 к залпу, начатому на боссе',
+  'Короткая ночь · перезарядка 16 с',
+  'Остановка времени · +3 с при первом залпе по боссу',
+  'Семь лучей · 7 ударов за залп',
+  'Дожигание · ×1,5 при запуске на цели с 30% HP или меньше',
+  'Пульсар · перезарядка 12 с',
+  'Полное затмение · каждый удар критический, ×2'
+];
+
 function eclipse(){
-  const card=el('section','eclipse-card');
+  const card=el('section','eclipse-card eclipse-battle');
   $('moonShopItems').after(card);
   const title=el('h3','','Луна Затмения');
   const status=el('p',''),launch=button('Начать испытание',start);
   const aura=button('',()=>{enabled=!enabled;save();refresh()});
-  card.append(title,status,launch,aura);
+  const equip=button('',()=>command(active?'off':'on'));
+  const cast=button('',()=>command('cast'));
+  cast.className='eclipse-cast';
+  $('moonContainer').append(cast);
+  const note=el('p','eclipse-note');note.setAttribute('role','status');
+  const list=el('details','eclipse-skills'),summary=el('summary','','Способности по фазам');
+  list.append(summary);
+  const rows=skills.map((skill,i)=>{
+    const row=el('p','',(i+1)+' · '+skill);list.append(row);return row;
+  });
+  const stat=el('p','eclipse-stat');
+  card.append(title,stat,status,launch,equip,aura,note,list);
   const dialog=el('dialog','eclipse-dialog');
   dialog.ariaLabel='Испытание Затмения';
   document.body.append(dialog);
-  let key='',index=0,enabled=false,saved=true;
+  let key='',index=0,cosmetic=0,enabled=false,active=false,busy=false,readyAt=0,timer;
   function save(){
-    try{localStorage.setItem(key,JSON.stringify({index,enabled}));saved=true}catch{saved=false}
+    try{localStorage.setItem(key,JSON.stringify({index:cosmetic,enabled}))}catch{}
+  }
+  function tick(){
+    clearTimeout(timer);
+    cast.hidden=!active;
+    if(!active||document.hidden)return;
+    const left=Math.max(0,Math.ceil((readyAt-Date.now()-(state.serverClockOffset||0))/1000));
+    cast.disabled=busy||left>0;
+    cast.textContent=busy?'Затмение…':left?'Залп · '+left+' с':'Залп';
+    cast.title='Затмение · '+stat.textContent;
+    if(left)timer=setTimeout(tick,1000);
   }
   function refresh(){
     const next=state.user?.id?'eclipse-v1:'+state.user.id:'';
     if(key!==next){
-      dialog.close();key=next;index=0;enabled=false;saved=true;
+      dialog.close();key=next;cosmetic=0;enabled=false;busy=false;note.textContent='';
       try{
         const data=JSON.parse(localStorage.getItem(key)||'{}');
-        if(Number.isInteger(data.index)&&data.index>=0&&data.index<=10)index=data.index;
-        enabled=!!data.enabled&&index>0;
-      }catch{saved=false}
+        if(Number.isInteger(data.index)&&data.index>=0&&data.index<=10)cosmetic=data.index;
+        enabled=!!data.enabled&&cosmetic>0;
+      }catch{}
     }
+    const e=key&&state.prestige?.eclipse;
+    index=e?.phase||0;active=!!(index&&e.active);readyAt=e?.readyAt||0;
+    if(index>cosmetic){if(!cosmetic)enabled=true;cosmetic=index;save()}
     const done=index===thresholds.length;
     const ready=!done&&canEnter(state,index);
-    const label=done?'Все фазы пройдены':ready?'Фаза '+(index+1)+' доступна':
-      'Нужны Клон и уровень '+thresholds[index]+' в этом забеге';
-    status.textContent=label+' · '+index+'/10. '+(done?'Изумрудная корона открыта. ':'Корона за первую победу. Новый цвет за фазы 3, 6, 9 и 10. ')+(saved?'Прогресс в этом браузере.':'Сохранение недоступно.');
-    launch.disabled=!ready;launch.hidden=done;aura.hidden=!index;
+    stat.textContent=index?(active?'В бою':'В резерве')+' · '+index+'/10 · '+(index>=7?7:index>=3?5:3)+' × '+(index===10?400:index>=2?200:150)+'% · '+(index>=9?12:index>=5?16:20)+' с':'Отдельный боевой слот · сохраняется при вознесении';
+    status.textContent=done?'Все способности открыты.':(ready?'Фаза '+(index+1):'Нужны Клон и уровень '+thresholds[index]+' в этом забеге')+' · '+skills[index]+(cosmetic>index?' Корона сохранена. Для боевой награды пройди фазу заново.':'');
+    launch.disabled=busy||!ready;launch.hidden=done;aura.hidden=!cosmetic;
+    equip.hidden=!index;equip.disabled=busy;equip.textContent=active?'В резерв':'В бой';
     aura.textContent=enabled?'Снять корону':'Надеть корону';
-    $('moonInner').dataset.corona=enabled?String(done?5:Math.floor(index/3)+1):'';
+    rows.forEach((row,i)=>row.classList.toggle('learned',i<index));
+    $('moonInner').dataset.corona=enabled?String(cosmetic===10?5:Math.floor(cosmetic/3)+1):'';
+    tick();
+  }
+  async function command(op,moves=[]){
+    if(busy||!key)return false;
+    const owner=key,expected=index;
+    busy=true;note.textContent='';refresh();
+    try{
+      const {initSupabase}=await import('../network/supabase.js');
+      const client=await initSupabase();
+      if(owner!==key||owner!=='eclipse-v1:'+state.user?.id)return false;
+      const {error}=await client.rpc('eclipse_action',{op,expected,moves});
+      if(error)throw error;
+      if(owner!==key)return false;
+      await window.gameEngine._saveProgress();
+      if(owner!==key)return false;
+      if(op==='cast'&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
+        cast.animate([{transform:'scale(1.16)'},{transform:'scale(1)'}],{duration:320});
+      if(op==='solve')note.textContent='Открыто · '+skills[expected];
+      return true;
+    }catch(err){
+      if(owner!==key)return false;
+      note.textContent=err?.code==='P0001'?err.message:'Не удалось подтвердить действие. Проверь соединение.';
+      if(op==='cast'){
+        const notice=el('span','eclipse-error',note.textContent);
+        notice.setAttribute('role','alert');cast.after(notice);
+        setTimeout(()=>notice.remove(),3200);
+      }
+      try{await window.gameEngine._saveProgress()}catch{}
+      return op==='solve'&&owner===key&&(state.prestige?.eclipse?.phase||0)>expected;
+    }finally{
+      if(owner===key){busy=false;refresh()}
+    }
   }
   function start(){
-    refresh();if(!canEnter(state,index))return;
+    refresh();if(busy||!canEnter(state,index))return;
     const account=key,step=index,gear=getEquippedItems(state).length;
-    const puzzle=phase(index,gear);
+    const puzzle=phase(index,gear),path=[];
     let {mask,moves,size}=puzzle;
     const ring=el('div','eclipse-ring'),counter=el('p','');
     counter.ariaLive='polite';
-    const retry=button('Сначала',()=>{mask=puzzle.mask;moves=puzzle.moves;draw()});
+    const retry=button('Сначала',()=>{path.length=0;mask=puzzle.mask;moves=puzzle.moves;draw()});
     const close=button('Закрыть',()=>dialog.close());
     dialog.replaceChildren(el('h2','','Затмение · '+(index+1)+'/10'),el('p','','Погаси все руны. Нажатие переключает выбранную руну и двух соседей. Каждые два типа предметов в бою дают дополнительный ход, максимум два.'),ring,counter,retry,close);
     for(let i=0;i<size;i++){
-      const b=button(i+1,()=>{
-        if(!moves||!mask||account!==key||step!==index)return;
-        mask=toggle(mask,i,size);moves--;draw();
+      const b=button(i+1,async()=>{
+        if(!moves||!mask||busy||account!==key||step!==index)return;
+        path.push(i);mask=toggle(mask,i,size);moves--;draw();
         if(!mask){
-          if(!canEnter(state,index)||key!=='eclipse-v1:'+state.user?.id){dialog.close();refresh();return}
-          index++;if(index===1)enabled=true;
-          save();refresh();retry.hidden=true;
-          counter.textContent='Фаза пройдена! '+status.textContent;
-          close.focus();
+          retry.hidden=true;counter.textContent='Проверяем решение…';
+          const ok=await command('solve',path);
+          if(account!==key)return;
+          counter.textContent=ok?'Открыто · '+skills[step]+(step===0?' Нажми «Залп» у луны.':''):note.textContent;
+          retry.hidden=ok;close.focus();
         }
       });
       const angle=2*Math.PI*i/size;
@@ -217,22 +287,20 @@ function eclipse(){
     }
     draw();dialog.showModal();
   }
-  refresh();
-  observe($('moonShopItems'),refresh,{attributes:true,attributeFilter:['data-key']});
-  observe($('profileContent'),refresh);
-  let timer;
-  function schedule(){
-    clearInterval(timer);refresh();
-    if($('moonsTabContent').classList.contains('active')&&!$('shopPanel').classList.contains('hidden')&&!document.hidden)
-      timer=setInterval(()=>{if(launch.disabled&&!launch.hidden&&canEnter(state,index))refresh()},1000);
+  let signature;
+  function changed(){
+    const e=state.prestige?.eclipse;
+    const id=[state.user?.id,e?.phase,e?.active,e?.readyAt,canEnter(state,e?.phase||0)].join('|');
+    if(signature!==id){signature=id;refresh()}
   }
-  for(const id of ['moonsTabContent','shopPanel'])observe($(id),schedule,{attributes:true,attributeFilter:['class']});
-  document.addEventListener('visibilitychange',schedule);schedule();
+  appState.subscribeMany(['user','prestige','runMaxLevel','ownedMoons'],changed);
+  document.addEventListener('visibilitychange',tick);
+  changed();
 }
 
 export function initObservatory(){
   if($('obs-style'))return;
   const css=document.createElement('link');css.id='obs-style';css.rel='stylesheet';
-  css.href=new URL('../../../css/observatory.css',import.meta.url);document.head.append(css);
+  css.href=new URL('../../../css/observatory.css?v=eclipse1',import.meta.url);document.head.append(css);
   profile();inventory();eclipse();
 }

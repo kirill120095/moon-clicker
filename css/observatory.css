@@ -75,3 +75,19 @@
 #moonInner[data-corona="4"]{--corona:#fff4ad}
 #moonInner[data-corona="5"]{--corona:#79ffc3}
 #moonInner[data-corona]:not([data-corona=""]){outline:2px solid var(--corona);outline-offset:4px;border-radius:50%;box-shadow:0 0 32px var(--corona),inset 0 0 15px var(--corona)!important}
+.eclipse-card.eclipse-battle{padding:16px}
+.eclipse-battle::after{top:48px;width:min(14%,55px);right:6%}
+.eclipse-battle h3,.eclipse-battle .eclipse-stat{max-width:76%}
+.eclipse-battle .eclipse-stat{color:#ffd590;font-size:13px;font-weight:700;min-height:38px}
+.eclipse-battle .eclipse-note:empty{display:none}
+.eclipse-skills{margin-top:10px;border-top:1px solid #ffc38642;padding-top:10px}
+.eclipse-skills summary{color:#ffd18e;cursor:pointer}
+.eclipse-skills p{font-size:13px;color:#b5bbd5}
+.eclipse-skills p.learned{color:#82efcc}
+.eclipse-cast{position:absolute;z-index:6;bottom:2%;left:0;cursor:pointer;min-height:42px;padding:8px 13px;border-radius:22px;border:1px solid #ffcf8b;background:linear-gradient(115deg,#492035,#211731);color:#ffdc95;font:750 14px system-ui;box-shadow:0 0 16px #fc864a45;touch-action:manipulation}
+.eclipse-cast::before{content:"";display:inline-block;width:17px;height:17px;border-radius:50%;margin-right:8px;vertical-align:middle;background:#0e1020;box-shadow:-2px -1px 1px #fff3cc,0 0 6px #ffc84e}
+#moonContainer .eclipse-cast:disabled{opacity:1!important;color:#ece3ff;background:#151529!important;cursor:default;border-color:#85769e;box-shadow:none;filter:none}
+.eclipse-error{position:absolute;bottom:22%;left:0;max-width:95%;padding:8px 12px;background:#30162d;color:#ffddde;border-radius:12px;pointer-events:none;z-index:7}
+.eclipse-cast:disabled::before{box-shadow:inset 0 0 0 1px #85769e}
+.eclipse-cast:enabled:hover{border-color:white;color:white}
+.eclipse-cast[hidden],.eclipse-battle button[hidden]{display:none}
