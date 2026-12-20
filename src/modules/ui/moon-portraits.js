@@ -4,17 +4,17 @@ import { escapeHTML } from '../../utils/security.js';
 // The collection also includes the rune unlock, which has no shop price or equipment.
 export const COLLECTION_ORDER = Object.freeze([...MOON_ORDER, 'eclipse']);
 
-// Positions in thumbs.webp are independent of object iteration and unlock order.
+// Both outfit sheets are packed in COLLECTION_ORDER by tools/pack-portraits.cjs.
 export const PORTRAITS = Object.freeze({
-  normal:   { name: 'Селена', color: '#80e8ff', tile: 0 },
-  blood:    { name: 'Руби',   color: '#ff788c', tile: 1 },
-  ice:      { name: 'Юки',    color: '#a5dcff', tile: 2 },
-  shadow:   { name: 'Нокс',   color: '#cc9aff', tile: 3 },
-  electric: { name: 'Райка',  color: '#f5ec62', tile: 4 },
-  fire:     { name: 'Аки',    color: '#ffa16d', tile: 5 },
-  gold:     { name: 'Аурелия',color: '#ffdc85', tile: 6 },
-  cosmic:   { name: 'Астра',  color: '#ff9ae3', tile: 7 },
-  clone:    { name: 'Мира',   color: '#a0fff0', tile: 8 },
+  normal:   { name: 'Селена', color: '#80e8ff' },
+  blood:    { name: 'Руби',   color: '#ff788c' },
+  ice:      { name: 'Юки',    color: '#a5dcff' },
+  shadow:   { name: 'Нокс',   color: '#cc9aff' },
+  electric: { name: 'Райка',  color: '#f5ec62' },
+  fire:     { name: 'Аки',    color: '#ffa16d' },
+  gold:     { name: 'Аурелия',color: '#ffdc85' },
+  cosmic:   { name: 'Астра',  color: '#ff9ae3' },
+  clone:    { name: 'Мира',   color: '#a0fff0' },
   eclipse:  { name: 'Эйра',   color: '#ffd580' }
 });
 
@@ -65,9 +65,17 @@ export function moonCardHeader(id, meta) {
 }
 
 export function portraitStyle(id) {
-  const { tile, color } = PORTRAITS[id];
-  if (id === 'eclipse') return `--tint:${color};--portrait-atlas:var(--eclipse-portrait);--tile-x:45%;--tile-y:2%;--crop:160% auto;--orb:${MOON_TYPES[id].gradient}`;
-  return `--tint:${color};--tile-x:${tile % 3 * 50}%;--tile-y:${Math.floor(tile / 3) * 50}%;--orb:${MOON_TYPES[id].gradient}`;
+  const tile = COLLECTION_ORDER.indexOf(id);
+  const x = tile % 5 * 25;
+  const y = Math.floor(tile / 5) * 100;
+  return `--tint:${PORTRAITS[id].color};--portrait-atlas:var(--thumb-${id},var(--classic-atlas));--tile-x:${x}%;--tile-y:${y}%;--orb:${MOON_TYPES[id].gradient}`;
+}
+
+// All visible instances, including inventory slots, follow the same outfit without rebuilding cards.
+function syncThumbnail(id) {
+  const style = document.documentElement.style;
+  if (outfit(id) === 'swim') style?.setProperty('--thumb-' + id, 'var(--swim-atlas)');
+  else style?.removeProperty('--thumb-' + id);
 }
 
 function syncCharacter(inner) {
@@ -100,6 +108,7 @@ export function paintMoon(inner, app, id) {
 }
 
 export function initMoonPortraits(onSelect) {
+  for (const id of COLLECTION_ORDER) syncThumbnail(id);
   const toggle = document.getElementById('moonPortraits');
   if (toggle) {
     try { toggle.checked = localStorage.getItem(preference) !== 'off'; } catch {}
@@ -139,6 +148,7 @@ export function initMoonPortraits(onSelect) {
     const value = button.dataset.outfit;
     if (!COLLECTION_ORDER.includes(id) || !['classic', 'swim'].includes(value)) return;
     outfits.set(id, value);
+    syncThumbnail(id);
     try { localStorage.setItem('moon_outfit_' + id, value); } catch {}
     for (const choice of document.querySelectorAll(`[data-dress-for="${id}"] [data-outfit]`)) {
       choice.setAttribute('aria-pressed', String(choice.dataset.outfit === value));
@@ -148,6 +158,7 @@ export function initMoonPortraits(onSelect) {
     else if (inner?.dataset.moon !== id) preview(id);
   };
   dialog.onclose = () => {
+    if (dialog.open) return;
     image.removeAttribute('src');
     controls.replaceChildren();
     delete dialog.dataset.preview;

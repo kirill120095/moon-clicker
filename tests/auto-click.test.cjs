@@ -7,7 +7,21 @@ test('auto-click prestige upgrade is defined identically on client and server',(
 test('auto-click duration upgrade can be purchased and persists in prestige',()=>{const run=server();const level=run("var s=freshState();s.prestige.coins=10;s=applyAction(s,'buyPrestige',{id:'autoclick'},100000);s.prestige.upgrades.autoclick");assert.equal(level,1);});
 test('auto-click control is beside the shard counter',()=>{const html=read('index.html');assert.match(html,/<div id="counter"[^>]*>[^<]*<\/div>\s*<div class="auto-click-control">/);assert.match(html,/id="autoClickBtn"/);assert.match(html,/id="autoClickTimer"/);});
 test('auto-click uses a timed internal click queue, not synthetic mouse or key events',()=>{const s=read('src/modules/game/secure-game.js');assert.match(s,/autoClickUntil=Date\.now\(\)\+autoClickDuration\(\)/);assert.match(s,/autoClickTicker=setInterval\(autoClickStep,\d+\)/);assert.match(s,/gameEngine\.handleClick\(\{clientX:rect\.left\+rect\.width\/2,clientY:rect\.top\+rect\.height\/2\},true\)/);assert.match(s,/flushTimer=setTimeout\(\(\)=>flush\(\)\.catch\(\(\)=>\{\}\),automatic\?AUTO_CLICK_BATCH_MS:MANUAL_CLICK_BATCH_MS\)/);assert.match(s,/if\(pendingClicks>=CONSTANTS\.CLICK_BURST\)return/);assert.ok(s.includes('gameEngine.destroy=()=>{db.leaderboardPresence?.stop();stopAutoClick(false);'));});
-test('space cannot shoot during auto-click but text inputs retain typing',()=>{const s=read('src/modules/game/secure-game.js');assert.match(s,/e\.code==='Space'&&autoClickUntil>Date\.now\(\)/);assert.match(s,/e\.stopImmediatePropagation\(\)/);assert.match(s,/input,textarea/);});
+test('the shoot shortcut is local to the moon and Space stops shooting during auto-click',()=>{
+ const source=read('src/modules/game/secure-game.js');
+ const clicks=[], bindings=[];
+ const context={autoClickUntil:0, gameEngine:{handleClick:p=>clicks.push(p)}, document:{
+  getElementById:id=>({addEventListener:(event,fn)=>bindings.push({id,event,fn}),getBoundingClientRect:()=>({x:1,y:2,width:4,height:6})})
+ }};
+ assert.doesNotMatch(source,/document\.addEventListener(?:\?\.)?\(['"]keydown['"][^\n]+autoClickUntil/);
+ vm.runInNewContext(source.slice(source.indexOf("const moonButton=")),context);
+ assert.equal(bindings[0].id,'moonWrapper');
+ const press=code=>bindings[0].fn({code,preventDefault(){}});
+ press('Space');press('KeyA');
+ assert.equal(clicks.length,1);
+ context.autoClickUntil=Date.now()+10000;
+ press('Space');assert.equal(clicks.length,1);
+});
 
 test('autoclick prestige price stays exactly one coin at every level',()=>{const run=server();for(const level of [0,1,2,10,100,1000])assert.equal(run("getPrestigeUpgradeCost('autoclick',"+level+")"),1);const levels=run("var s=freshState();s.prestige.coins=5;s=applyAction(s,'buyPrestige',{id:'autoclick',max:true},100000);[s.prestige.upgrades.autoclick,s.prestige.coins]");assert.equal(JSON.stringify(levels),'[5,0]');});
 test('each upgrade adds fifteen seconds',()=>{const src=read('src/modules/game/secure-game.js');assert.match(src,/return 15000\+15000\*Math\.max/);});

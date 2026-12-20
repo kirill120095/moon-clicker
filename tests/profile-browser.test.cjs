@@ -67,7 +67,10 @@ async function exercise() {
     const {renderItemInventory,renderMoonEquipment} = await import('./src/modules/game/secure-game.js');
     const {paintMoon} = await import('./src/modules/ui/moon-portraits.js');
     uiScheduler.schedule = fn => fn();
-    db.getLeaders = async () => [{username:'Tester',max_level:350,total_clicks:123456}];
+    db.getLeaders = async () => [
+      {player_id:'local',username:'Tester',max_level:350,total_clicks:123456},
+      {player_id:'second',username:'Second',max_level:340,total_clicks:9876}
+    ];
     gameEngine.refreshInventory = () => { renderItemInventory();renderMoonEquipment(); };
     gameEngine.refreshLunarLuck = () => {};
     const moons=[...MOON_ORDER,'eclipse'];
@@ -98,17 +101,44 @@ async function exercise() {
     await Promise.resolve();
     fits('#inventoryTabContent');
     check($('.moon-inventory-slot:not(.obs-away) .profile-icon').dataset.icon==='moonstone','first item');
+    $('.moon-inventory-slot:not(.obs-away)').click();
+    await Promise.resolve();
+    const search=$('.obs-search input');
+    const filter=value=>{search.value=value;search.dispatchEvent(new Event('input',{bubbles:true}));};
+    filter('no-matching-item');
+    check(!$('.moon-inventory-details').offsetWidth && !$('.moon-inventory-info').offsetWidth,'hidden selection');
+    filter('Обычная');
+    fits('.moon-inventory-details');
     $('#inventoryTabContent .obs-nav button:last-child').click();
     check(all('.moon-equip-moon').map(x=>x.dataset.owner).join()===MOON_ORDER.slice(0,-1).join(),'equipment order');
     fits('#moonEquipmentMount');
     window.switchProfileTab('leaders');
     await Promise.resolve();
     fits('#leadersList .leader-item');
+    check($('.leader-item.is-me .leader-name').textContent.includes('Tester'),'first highlight');
+    state.user.id='second';
+    window.updateProfileAndLeaders();
+    await Promise.resolve();
+    check($('.leader-item.is-me .leader-name').textContent.includes('Second'),'stale highlight');
+    state.user.id='local';
     window.switchProfileTab('settings');
     fits('#settingsTabContent');
     window.togglePanel('shopPanel');
     window.switchShopTab('moons');
     grid('#moonShopItems');
+    const sheet=id=>getComputedStyle($('[data-select-moon="'+id+'"] .moon-thumb')).backgroundImage;
+    document.documentElement.classList.remove('low-power');
+    const positions=new Set();
+    for(const id of moons){
+      const thumb=getComputedStyle($('[data-select-moon="'+id+'"] .moon-thumb'));
+      check(thumb.backgroundSize.startsWith('500% 200%'),id+' framing');
+      check(sheet(id).includes('/moons/portraits-hd.webp'),id+' atlas');
+      positions.add(thumb.backgroundPosition.split(',')[0]);
+    }
+    check(positions.size===10,'shared tile');
+    const toggle=$('#moonPortraits');
+    toggle.click();check(!sheet('eclipse').includes('.webp'),'classic mode');
+    toggle.click();
     check($('#eclipseDetails').offsetWidth,'Eclipse on first paint');
     for (const id of ['normal','eclipse','ice','eclipse']) {
       $('#moonShopItems [data-select-moon="'+id+'"]').click();
@@ -121,11 +151,22 @@ async function exercise() {
     check(img.src.includes('/hd/eclipse.webp'),'classic');
     $('#portraitOutfits [data-outfit=swim]').click();
     check(img.src.includes('/swim/eclipse.webp') && $('.moon-character').src===img.src,'matching outfit');
+    check(sheet('eclipse').includes('/swim/portraits-hd.webp') && !sheet('normal').includes('/swim/'),'independent outfits');
+    document.documentElement.classList.add('low-power');
+    check(sheet('normal').includes('/moons/thumbs.webp') && sheet('eclipse').includes('/swim/thumbs.webp'),'low power sheets');
     $('#moonPortraitDialog').close();
     $('#eclipseDetails .btn-moon-upgrade').click();
     check($('.eclipse-dialog').open,'runes');
     $('.eclipse-dialog').close();
     fits('#moonDetails');
+    Object.assign(state,{currentLevel:350,bossTimerRunning:true,bossTimer:21,moonHP:100});
+    gameEngine.combat._totalDuration=42;
+    window.updateTimerBar();
+    check($('#timerBar').style.transform==='scaleX(0.5)','boss bonus time');
+    gameEngine.combat._totalDuration=24;
+    state.bossTimer=12;
+    window.updateTimerBar();
+    check($('#timerBar').style.transform==='scaleX(0.5)','boss time penalty');
     finish('PASS '+innerWidth);
   } catch(e) { finish('FAIL '+e.message+' '+e.stack); }
 }

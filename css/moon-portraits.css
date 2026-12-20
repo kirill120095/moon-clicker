@@ -36,19 +36,25 @@ html:not(.classic-moons) .moon-inner:not(.art-error) .moon-character {
   html:not(.classic-moons) .moon-inner:not(.art-error) .moon-character { height: 105%; }
 }
 
-/* Use one atlas per quality tier, requested only on surfaces with thumbnails. */
-:root { --eclipse-portrait: url("../assets/moons/eclipse.webp?v=frost-1"); }
-.low-power { --portrait-atlas: url("../assets/moons/thumbs.webp?v=solstice-1"); }
+/* Each outfit uses one sheet of ten equally framed portraits. */
+:root {
+  --classic-atlas: url("../assets/moons/portraits-hd.webp?v=gallery-2");
+  --swim-atlas: url("../assets/moons/swim/portraits-hd.webp?v=gallery-2");
+}
+:root.low-power {
+  --classic-atlas: url("../assets/moons/thumbs.webp?v=gallery-2");
+  --swim-atlas: url("../assets/moons/swim/thumbs.webp?v=gallery-2");
+}
 .moon-thumb {
   display: block;
-  background: var(--portrait-atlas, url("../assets/moons/portraits-hd.webp")) var(--tile-x) var(--tile-y) / var(--crop, 300% 300%) no-repeat,
+  background: var(--portrait-atlas) var(--tile-x) var(--tile-y) / 500% 200% no-repeat,
               radial-gradient(circle at 79% 26%, #0c1937 6%, var(--tint) 17%, transparent 17.6%),
               radial-gradient(ellipse at 68% 12%, var(--tint), transparent 68%), #0c142b;
   background-clip: padding-box;
   border-radius: 50%;
   flex: none;
 }
-.classic-moons .moon-thumb { background-image: var(--orb); background-size: cover; }
+.classic-moons .moon-thumb { background: var(--orb) center / cover no-repeat; }
 .classic-moons :is(.moon-persona, .moon-zoom, .outfit-switch) { display: none; }
 .moon-roster-title {
   display: flex;

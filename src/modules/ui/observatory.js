@@ -92,6 +92,10 @@ function inventory(){
     updateGrid=()=>{
       const rows=sortBag(items,slots,filter.value,sort.value,query.value,it=>labels.get(it));
       count.textContent=items.length?(rows.length?'Показано '+rows.length+' из '+items.length:'Нет совпадений. Измени фильтр или запрос.'):'Купи предмет за 3 пыли в магазине или собери пыль трижды.';
+      // A filtered-out item must not leave an actionable inspector on screen.
+      const showSelection = rows.some(row => row.i === chosen);
+      info.classList.toggle('obs-away', !showSelection);
+      details?.classList.toggle('obs-away', !showSelection);
       cells.forEach(c=>c.classList.add('obs-away'));
       // Match keyboard navigation to the visible order. Keep the original cells and item indices.
       const visible=document.createDocumentFragment();
@@ -103,7 +107,7 @@ function inventory(){
     };
     updateGrid();
     host.querySelector('.moon-inventory-hint')?.classList.add('obs-away');
-    if(!item){info.classList.add('obs-away');return}
+    if(!item)return;
     grid.before(info,details);
     const slot=slots.get(item.id),winner=active.find(it=>it.type===item.type);
     const status=slot?MOON_TYPES[slot.moon].name+' · слот '+(slot.i+1)+(winner===item?' · в бою':state.activeMoons.includes(slot.moon)?' · перекрыт дубликатом':' · луна неактивна'):'В инвентаре';
@@ -198,10 +202,6 @@ function eclipse(){
   function save(){
     try{localStorage.setItem(key,JSON.stringify({index:cosmetic,enabled}))}catch{}
   }
-  const cloneFields=$('cloneTargetFields');
-  if(cloneFields)observe(cloneFields,()=>{
-    cloneFields.querySelectorAll('option[value="eclipse"]').forEach(option=>option.remove());
-  });
   function refresh(){
     const next=state.user?.id?'eclipse-v1:'+state.user.id:'';
     if(key!==next){
@@ -254,6 +254,7 @@ function eclipse(){
       }
       await window.gameEngine._saveProgress();
       if(owner!==key)return false;
+      if(!auto)window.updateProfileAndLeaders?.();
       if(op==='solve')note.textContent='Открыто · '+skills[expected];
       return true;
     }catch(err){

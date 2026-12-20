@@ -8,21 +8,22 @@ const root = path.join(__dirname, '..');
 const art = import('../src/modules/ui/moon-portraits.js');
 const rules = import('../src/core/constants.js');
 
-test('the first nine portraits share an atlas and Eclipse uses separate art', async () => {
-  const { MOON_ORDER } = await rules;
-  const { PORTRAITS } = await art;
-  assert.deepEqual(Object.keys(PORTRAITS), [...MOON_ORDER, 'eclipse']);
-  assert.equal(PORTRAITS.eclipse.tile, undefined);
-  assert.deepEqual(MOON_ORDER.map(id => PORTRAITS[id].tile).sort(), MOON_ORDER.map((_, i) => i));
-  for (const id of [...MOON_ORDER, 'thumbs']) {
-    const bytes = fs.readFileSync(path.join(root, 'assets/moons', id + '.webp'));
-    assert.equal(bytes.toString('ascii', 8, 16), 'WEBPVP8X');
-    assert.ok(bytes.length <= 128 * 1024, id);
-    const size = [bytes.readUIntLE(24, 3) + 1, bytes.readUIntLE(27, 3) + 1];
-    if (id === 'thumbs') assert.deepEqual(size, [432, 432]);
-    else {
-      assert.ok(bytes[20] & 16, 'missing alpha in ' + id);
-      assert.deepEqual(size, [456, 512]);
+test('all ten moons have unique, equally framed positions on both outfit sheets', async () => {
+  const { COLLECTION_ORDER, PORTRAITS, portraitStyle } = await art;
+  assert.deepEqual(Object.keys(PORTRAITS), COLLECTION_ORDER);
+  assert.equal(COLLECTION_ORDER.length, 10);
+  COLLECTION_ORDER.forEach((id, i) => {
+    const css = portraitStyle(id);
+    assert.ok(css.includes('--tile-x:'+(i%5*25)+'%;--tile-y:'+Math.floor(i/5)*100+'%'),id);
+    assert.ok(css.includes('--thumb-'+id+','),id);
+  });
+  for (const dir of ['', 'swim']) {
+    for (const [file, side, budget] of [['thumbs',144,128],['portraits-hd',288,500]]) {
+      const bytes = fs.readFileSync(path.join(root,'assets/moons',dir,file+'.webp'));
+      assert.equal(bytes.toString('ascii', 8, 16),'WEBPVP8X');
+      assert.ok(bytes[20] & 16);
+      assert.ok(bytes.length <= budget * 1024);
+      assert.deepEqual([bytes.readUIntLE(24,3)+1, bytes.readUIntLE(27,3)+1],[side*5,side*2]);
     }
   }
 });
@@ -46,10 +47,6 @@ test('classic and beach art have independent transparent HD and lightweight vari
     }
   }
   assert.equal(ids.size, 4 * COLLECTION_ORDER.length);
-  const atlas = fs.readFileSync(path.join(root, 'assets/moons/portraits-hd.webp'));
-  assert.equal(atlas.readUIntLE(24, 3) + 1, 3 * 384);
-  assert.equal(atlas.readUIntLE(27, 3) + 1, 3 * 384);
-  assert.ok(atlas.length < 750 * 1024);
 });
 
 test('one image per active moon, clean theme changes and local opt-out', async t => {

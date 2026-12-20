@@ -94,8 +94,6 @@ autoButton?.addEventListener('click',()=>gameEngine.activateAutoClick());
 const autoStopButton=document.getElementById('autoClickStopBtn');
 autoStopButton?.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')e.preventDefault();});
 autoStopButton?.addEventListener('click',()=>{if(autoClickUntil>Date.now())stopAutoClick();});
-// Suppress space-to-shoot while automatic clicks are running, but preserve typing in forms.
-document.addEventListener?.('keydown',e=>{if(e.code==='Space'&&autoClickUntil>Date.now()&&!e.target?.closest?.('input,textarea,[contenteditable="true"]')){e.preventDefault();e.stopImmediatePropagation();}},true);
 renderAutoClick();
 function apply(result,hits=[],deferNotices=false){
  const s=result.state;if(!s)throw Error('Сервер не вернул прогресс');
@@ -585,4 +583,12 @@ gameEngine.refreshLunarLuck=updateLunarLuckWidget;
 
 gameEngine.toggleTestMode=()=>showToast('Тестовый режим отключён в защищённом сезоне','info');
 
-const moonButton=document.getElementById('moonWrapper');moonButton?.addEventListener('keydown',e=>{if(e.code==='Space'&&autoClickUntil>Date.now()){e.preventDefault();return;}if(e.code==='Space'||e.code==='Enter'){e.preventDefault();const r=moonButton.getBoundingClientRect();gameEngine.handleClick({clientX:r.x+r.width/2,clientY:r.y+r.height/2});}});
+// Only the moon consumes the shoot shortcut. Space still activates focused controls.
+const moonButton=document.getElementById('moonWrapper');
+moonButton?.addEventListener('keydown',e=>{
+ if(e.code!=='Space' && e.code!=='Enter')return;
+ e.preventDefault();
+ if(e.code==='Space' && autoClickUntil>Date.now())return;
+ const r=moonButton.getBoundingClientRect();
+ gameEngine.handleClick({clientX:r.x+r.width/2,clientY:r.y+r.height/2});
+});

@@ -1,4 +1,3 @@
-import { gameAdmin } from '../ui/admin.js';
 import { recordDiagnostic } from '../../utils/diagnostics.js';
 // ============================================================
 // АВТОРИЗАЦИЯ
@@ -25,7 +24,6 @@ export async function checkAuth() {
     const { session } = await db.getSession();
     
     if (session && session.user) {
-      console.log('[Auth] User is logged in:', session.user.email);
       await handleSuccessfulLogin(session.user);
     } else {
       console.log('[Auth] No active session');
@@ -124,12 +122,18 @@ export async function handleRegister() {
 // УСПЕШНЫЙ ВХОД
 // ============================================================
 async function handleSuccessfulLogin(user) {
-  console.log('[Auth] Successful login:', user.email);
-  
   appState.setUser(user);
-  gameAdmin.connect(user).catch(error=>recordDiagnostic('admin','access',error.code||'UNAVAILABLE',error));
-  // Secure init loads the full authoritative state once, without a second profile fetch.
-  try{await gameEngine.init();}catch(error){if(error.code==='LOAD_CANCELLED')throw error;gameEngine.destroy();appState.setUser(null);gameAdmin.connect(user).catch(()=>{});throw error;}
+  // The controller connects account services only after loading a valid save.
+  try {
+    await gameEngine.init();
+  } catch (error) {
+    if (error.code === 'LOAD_CANCELLED') throw error;
+    gameEngine.destroy();
+    appState.setUser(null);
+    throw error;
+  }
+  const password = document.getElementById('authPassword');
+  if (password) password.value = '';
   hideAuthScreen();
   showApp();
 
@@ -148,14 +152,8 @@ export async function handleLogout() {
     gameEngine.destroy();
     await db.signOut();
     
-    // Очищаем state
-    // Stop intervals before resetting the state that stores their handles.
-    if (gameEngine && gameEngine.destroy) {
-      gameEngine.destroy();
-    }
     appState.clearUser();
     appState.reset();
-    gameAdmin.disconnect();
 
     // Показываем экран авторизации
     showAuthScreen();

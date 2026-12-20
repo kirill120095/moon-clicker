@@ -1,25 +1,52 @@
-# Moon Clicker · Neon Orbit
+# 🌙 Лунный кликер
 
-Play: https://kirill120095.github.io/moon-clicker/
+Браузерная игра о коллекционировании лун, развитии персонажей и освоении новых уровней.
 
-Vanilla JavaScript modules, GitHub Pages and Supabase. No bundler required.
+**[Играть в Лунный кликер](https://kirill120095.github.io/moon-clicker/)**
 
-## Season 2
+![Коллекция десяти лун](assets/moons/thumbs.webp)
 
-The authenticated game-actions Edge Function calculates combat, prices, purchases, daily quests and achievements. Browser requests contain actions, never an authoritative balance. Progress and owned moons are stored in private.game_saves. The public players table is an owner-readable projection; leaderboard exposes only username, level and total_clicks.
+## Возможности
 
-The database rejects browser writes to progression. Commits use a revision check and request IDs to prevent double rewards and concurrent overwrites. Clicks use a server token bucket: 12 per second, burst 12. This blocks forged progression; it does not prove that a human made each click or eliminate bots operating within the allowed rate.
+- Десять лун — Обычная, Кровавая, Ледяная, Теневая, Электрическая, Огненная, Золотая, Космическая, Клон и Затмение.
+- Развитие лун, особые способности, синергии и престиж.
+- Рунические испытания, коллекция, инвентарь и экипировка.
+- Личный профиль, достижения, рейтинг игроков и ежедневные задания.
+- Портреты героинь, сезонное оформление, регулировка музыки и звуков.
+- Адаптивный интерфейс и режим для слабых устройств.
 
-Audio uses Web Audio synthesis, starts after user interaction, and pauses in hidden tabs. Music and effects have separate device-local volume settings.
+## Технологии
 
-## Checks
+Клиент написан на JavaScript и CSS без фреймворков и сборщика. GitHub Pages публикует ветку `main`. Supabase отвечает за авторизацию, хранение прогресса и обработку игровых действий.
 
-    node --test tests/*.test.cjs
+Сервер рассчитывает изменения прогресса, а клиент отображает подтверждённое состояние. Сохранения защищены правилами доступа и проверкой ревизий. Общие игровые константы клиента и сервера проверяются тестами.
 
-Database security checks in database/test-server-season2.sql run inside a transaction and roll back fixtures.
+## Запуск для разработки
 
-Backend source is in supabase/functions/game-actions. Browser and backend balance constants must remain identical; a regression test checks this.
+Клонируйте репозиторий и запустите в его корне локальный HTTP-сервер.
 
-## Deployment
+```sh
+python3 -m http.server 8000 --bind 127.0.0.1
+```
 
-main is published to GitHub Pages. backup/2026-11-02-before-season2 preserves the previous release. Deploy game-actions whenever its source or shared balance rules change. The HTML import map versions all browser modules together.
+Откройте http://localhost:8000. Авторизация и сохранения требуют доступного Supabase. Локальный запуск не создаёт отдельную тестовую базу.
+
+## Проверки и оформление
+
+Автоматические проверки запускаются в GitHub Actions с Node.js 22.
+
+```sh
+node --test tests/*.test.cjs
+```
+
+Готовые WebP-атласы портретов хранятся в `assets/moons/`. Для повторной упаковки из исходных иллюстраций можно использовать `node tools/pack-portraits.cjs` с установленным пакетом `sharp`. Для запуска игры пакет не нужен.
+
+## Документация
+
+- [Правила игры](docs/game-rules.md)
+- [Интерфейс и производительность](docs/ui-performance.md)
+- [Тестирование](docs/testing.md)
+- [Публикация и откат](docs/release.md)
+- [Supabase и сохранения](docs/supabase-operations.md)
+
+Серверная функция находится в `supabase/functions/game-actions`. При изменении общих констант необходимо сверить обе стороны. Проверки доступа в базе описаны в `database/test-server-season2.sql`.

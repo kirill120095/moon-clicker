@@ -212,7 +212,8 @@ export function updateTimerBar() {
   const isActive = isBoss && state.moonHP > 0 && state.bossTimerRunning;
 
   container.classList.toggle('active', !!isActive);
-  const ratio = isActive ? Math.max(0, Math.min(1, state.bossTimer / CONSTANTS.BOSS_TIMER)) : 1;
+  const duration = window.gameEngine?.combat?.getTotalDuration?.() || CONSTANTS.BOSS_TIMER;
+  const ratio = isActive ? Math.max(0, Math.min(1, state.bossTimer / duration)) : 1;
   const transform = 'scaleX(' + ratio + ')';
   const label = (isActive ? Math.ceil(state.bossTimer) : CONSTANTS.BOSS_TIMER) + 'с';
   if (bar.style.transform !== transform) bar.style.transform = transform;
@@ -1052,22 +1053,29 @@ function refreshLeaderOnlineMarkers(){
  }
 }
 let onlineListenerAttached=false;
-let leadersUpdatedAt = 0;
-let leadersInFlight = false;
+// Tie the highlight and in-flight response to the account that opened the tab.
+let leaderCache = null;
 
 async function _updateLeaders() {
   if(!onlineListenerAttached&&db.leaderboardPresence){db.leaderboardPresence.subscribe(refreshLeaderOnlineMarkers);onlineListenerAttached=true;}
   const panel = document.getElementById('profilePanel');
   const tab = document.getElementById('leadersTabContent');
   if (!panel || panel.classList.contains('hidden') || !tab?.classList.contains('active')) return;
-  if (leadersInFlight || Date.now() - leadersUpdatedAt < 30000) return;
   const leadersList = document.getElementById('leadersList');
-  if (!leadersList) return;
+  const owner = state.user?.id;
+  if (!leadersList || !owner) return;
+  if (leaderCache?.owner !== owner) {
+    leaderCache = { owner, updatedAt: 0, pending: false };
+    leadersList.replaceChildren();
+  }
+  const cache = leaderCache;
+  if (cache.pending || Date.now() - cache.updatedAt < 30000) return;
 
   try {
-    leadersInFlight = true;
+    cache.pending = true;
     const leaders = await db.getLeaders(CONSTANTS.LIMITS.MAX_LEADERS || 10);
-    leadersUpdatedAt = Date.now();
+    if (leaderCache !== cache || state.user?.id !== owner) return;
+    cache.updatedAt = Date.now();
 
     if (!leaders || leaders.length === 0) {
       leadersList.innerHTML = '<div class="no-data">Нет данных</div>';
@@ -1076,7 +1084,7 @@ async function _updateLeaders() {
 
     let html = '';
     leaders.forEach((p, i) => {
-      const isMe = p.username === state.playerData?.username;
+      const isMe = p.player_id ? p.player_id === owner : p.username === state.playerData?.username;
       const rankClass = i === 0 ? 'rank-gold' : (i === 1 ? 'rank-silver' : (i === 2 ? 'rank-bronze' : ''));
       html += `
         <div class="leader-item ${isMe ? 'is-me' : ''} ${rankClass}">
@@ -1090,10 +1098,11 @@ async function _updateLeaders() {
     leadersList.innerHTML = html;
     refreshLeaderOnlineMarkers();
   } catch (error) {
+    if (leaderCache !== cache || state.user?.id !== owner) return;
     console.error('[UI] Leaders error:', error);
     leadersList.innerHTML = '<div class="error-data">Ошибка загрузки</div>';
   } finally {
-    leadersInFlight = false;
+    cache.pending = false;
   }
 }
 
@@ -1455,7 +1464,7 @@ function _updateCloneControls(){
  for(let i=0;i<count;i++){
   const label=document.createElement('label');label.textContent='Оригинал '+(i+1);
   const select=document.createElement('select');select.id='cloneOriginal'+i;
-  for(const id of ['',...(state.activeMoons||[]).filter(id=>id!=='clone')]){const option=document.createElement('option');option.value=id;option.textContent=id?MOON_TYPES[id].emoji+' '+MOON_TYPES[id].name+' · Ур. '+(state.moonLevels[id]||1):'Не выбран';select.appendChild(option);}
+  for(const id of ['',...(state.activeMoons||[]).filter(id=>id!=='clone'&&id!=='eclipse')]){const option=document.createElement('option');option.value=id;option.textContent=id?MOON_TYPES[id].emoji+' '+MOON_TYPES[id].name+' · Ур. '+(state.moonLevels[id]||1):'Не выбран';select.appendChild(option);}
   select.value=targets[i]||'';label.appendChild(select);fields.appendChild(label);
  }
  const strength=getMoonMechanicParams('clone',state.moonLevels?.clone||1).pairScale;

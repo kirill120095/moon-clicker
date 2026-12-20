@@ -19,3 +19,14 @@ test('registration enforces server length boundaries without an outgoing request
 test('legacy email login remains available and is not checked against new username format',async()=>{
  const s=setup();s.nodes.authEmail.value='legacy@example.test';s.nodes.authPassword.value='a'.repeat(8);await s.run('handleLogin()');assert.equal(s.calls.length,1);assert.equal(s.calls[0].email,'legacy@example.test');
 });
+
+test('login clears the password on success and a rejected load never reconnects account services',async()=>{
+ const s=setup();
+ s.nodes.authPassword.value='dummy';
+ await s.run("handleSuccessfulLogin({id:'local'})");
+ assert.equal(s.nodes.authPassword.value,'');
+ s.run("var connections=0,stops=0; gameAdmin.connect=async()=>{connections++};gameEngine.init=async()=>{throw Error('load failed')};gameEngine.destroy=()=>stops++;");
+ await assert.rejects(s.run("handleSuccessfulLogin({id:'local'})"),/load failed/);
+ assert.equal(s.run('connections'),0);
+ assert.equal(s.run('stops'),1);
+});
